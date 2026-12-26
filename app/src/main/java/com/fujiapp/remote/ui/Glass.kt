@@ -18,73 +18,28 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The lit frame over the chosen one of a few: #B2B2B2, 1 px, over a 6% white fill, filling its bounds, square. Also
- * the chosen chip's ground. (Until 3.0 a raised navy pill; the name stays.)
+ * The ground under the chosen one of a few: #4A463E, no line, filling its bounds, square; its word in ecru. (Until 0.21
+ * the lit frame, a line over a breath of white; the name is older still.)
  */
-class RaisedDrawable(context: Context, @Suppress("unused") private val radius: Float) : Drawable() {
-    private val px = context.resources.displayMetrics.density
-    private val box = RectF()
-    private val edge = RectF()
-    private val p = Paint().apply { color = LIT }
-    private val line = Paint().apply {
-        style = Paint.Style.STROKE
-        strokeWidth = max(1f, Math.round(px).toFloat())
-        color = FRAME
-    }
+class RaisedDrawable(@Suppress("unused") context: Context, @Suppress("unused") private val radius: Float) : Drawable() {
+    private val p = Paint().apply { color = Nova.PICKED }
 
-    override fun onBoundsChange(bounds: Rect) {
-        box.set(bounds)
-        edge.set(box)
-        edge.inset(line.strokeWidth / 2, line.strokeWidth / 2)
-    }
-
-    override fun draw(canvas: Canvas) {
-        if (box.isEmpty) return
-        canvas.drawRect(box, p)
-        canvas.drawRect(edge, line)
-    }
+    override fun draw(canvas: Canvas) = canvas.drawRect(bounds, p)
 
     override fun setAlpha(alpha: Int) = Unit
     override fun setColorFilter(colorFilter: ColorFilter?) = Unit
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
-
-    companion object {
-        /** A switch's cells, black to grey, and the lit frame's line and fill. */
-        const val TRACK = 0xFF141414.toInt()
-        const val PILL_TOP = 0xFF1F1F1F.toInt()
-        const val PILL_BOTTOM = 0xFF1F1F1F.toInt()
-        const val FRAME = 0xFFB2B2B2.toInt()
-        const val LIT = 0x0FFFFFFF
-    }
 }
 
 /**
- * A bar that floats over the page (a notice, a "Saving…" tag): #111, square, a 1 px #333 line round it. (Until 3.0
- * frosted glass.)
+ * A bar that floats over the page (a notice, a "Saving…" tag): #2B2925, a step above the cards it covers, square, no
+ * line. (Until 3.0 frosted glass.)
  */
-class BarDrawable(context: Context, @Suppress("unused") private val radius: Float) : Drawable() {
-    private val px = context.resources.displayMetrics.density
-    private val box = RectF()
-    private val edge = RectF()
-    private val p = Paint().apply { color = Nova.CARD }
-    private val rim = Paint().apply {
-        style = Paint.Style.STROKE
-        strokeWidth = max(1f, Math.round(px).toFloat())
-        color = Nova.BORDER
-    }
+class BarDrawable(@Suppress("unused") context: Context, @Suppress("unused") private val radius: Float) : Drawable() {
+    private val p = Paint().apply { color = 0xFF2B2925.toInt() }
 
-    override fun onBoundsChange(bounds: Rect) {
-        box.set(bounds)
-        edge.set(box)
-        edge.inset(rim.strokeWidth / 2, rim.strokeWidth / 2)
-    }
-
-    override fun draw(canvas: Canvas) {
-        if (box.isEmpty) return
-        canvas.drawRect(box, p)
-        canvas.drawRect(edge, rim)
-    }
+    override fun draw(canvas: Canvas) = canvas.drawRect(bounds, p)
 
     override fun setAlpha(alpha: Int) = Unit
     override fun setColorFilter(colorFilter: ColorFilter?) = Unit
@@ -94,7 +49,7 @@ class BarDrawable(context: Context, @Suppress("unused") private val radius: Floa
 
 /**
  * A status dot: a small square of its colour, a third of its bounds, centred, no glow. Sage when fine, clay when it
- * needs a look or while something's live, #737373 when off.
+ * needs a look or while something's live, #7F796F when off.
  */
 class LedDrawable(var color: Int) : Drawable() {
     private val p = Paint()
@@ -114,8 +69,8 @@ class LedDrawable(var color: Int) : Drawable() {
 }
 
 /**
- * The shutter: the page's main action, so the lit round button. A disc of ink (#F2F2F2) inside a 1 px #4D4D4D ring at
- * the view's edge, filling its bounds. Pressed, the disc is soft (#B2B2B2); busy, the caller fades it.
+ * The shutter: the page's main action, so the round button filled in burnt sienna (#8B5333), inside a 1 px #5C574E
+ * ring at the view's edge, filling its bounds. Pressed, the disc is #60402E; busy, the caller fades it.
  */
 class ShutterDrawable(context: Context, private val pressed: Boolean = false) : Drawable() {
     private val d = context.resources.displayMetrics.density
@@ -124,7 +79,7 @@ class ShutterDrawable(context: Context, private val pressed: Boolean = false) : 
         strokeWidth = max(1f, Math.round(d).toFloat())
         color = Nova.BORDER_STRONG
     }
-    private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (pressed) Nova.TEXT_SOFT else Nova.TEXT }
+    private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (pressed) Nova.FILL_DOWN else Nova.FILL }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
@@ -143,8 +98,8 @@ class ShutterDrawable(context: Context, private val pressed: Boolean = false) : 
 }
 
 /**
- * An on/off switch, square, after Nova's switch: off, a #141414 cell with a #333 line and a grey square at its start;
- * on, the lit frame (#B2B2B2 over 6% white) with a clay square at its end. The square slides between them (240 ms).
+ * An on/off switch, square, after Nova's switch: off, a #2B2925 cell with a grey square at its start; on,
+ * #4A463E with a clay square at its end. No line. The square slides between them (240 ms).
  * It fills its bounds.
  */
 @SuppressLint("ViewConstructor") // made in code only
@@ -187,26 +142,19 @@ class GlassSwitch(c: Context) : View(c) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val line = max(1f, Math.round(d).toFloat())
-        p.style = Paint.Style.FILL
-        p.color = Scene.mix(RaisedDrawable.TRACK, 0xFF1C1C1C.toInt(), at)
+        p.color = Scene.mix(0xFF2B2925.toInt(), Nova.PICKED, at)
         canvas.drawRect(track, p)
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = line
-        p.color = Scene.mix(Nova.BORDER, RaisedDrawable.FRAME, at)
-        canvas.drawRect(track.left + line / 2, track.top + line / 2, track.right - line / 2, track.bottom - line / 2, p)
         val k = track.height() - 10 * d
         val x = track.left + 5 * d + (track.width() - 10 * d - k) * at
         knob.set(x, track.centerY() - k / 2, x + k, track.centerY() + k / 2)
-        p.style = Paint.Style.FILL
-        p.color = Scene.mix(Nova.BORDER_STRONG, Nova.KEY, at)
+        p.color = Scene.mix(Nova.DIM, Nova.KEY, at)
         canvas.drawRect(knob, p)
     }
 }
 
 /**
- * A ring of ticks, like a gauge on the driver display: [COUNT] ticks over 270°, lit in ink up to [fraction], the last
- * lit one in clay; the rest #262626. Square ends, no glow.
+ * A ring of ticks, like a gauge on the driver display: [COUNT] ticks over 270°, lit in stone up to [fraction], the last
+ * lit one in clay; the rest #2A2824. Square ends, no glow.
  */
 @SuppressLint("ViewConstructor") // made in code only
 class LedRing(c: Context) : View(c) {
@@ -240,7 +188,7 @@ class LedRing(c: Context) : View(c) {
             val y2 = cy + outer * sin(a).toFloat()
             lamp.color = when {
                 k == lit - 1 -> Nova.KEY
-                k < lit -> Nova.TEXT
+                k < lit -> Nova.STONE
                 else -> Nova.BORDER_SOFT
             }
             canvas.drawLine(x1, y1, x2, y2, lamp)
@@ -253,17 +201,12 @@ class LedRing(c: Context) : View(c) {
 }
 
 /**
- * A round button's ring (44): 1 px #4D4D4D round a black face, #181818 while pressed; and, when [run], a light that
- * runs once round the ring (760 ms), white, clay at its head, fading as it goes: Nova's round button.
+ * A round button's face (44): a disc on the raised ground, #36332D while held, no ring; and, when [run], a clay light
+ * that runs once round its edge (760 ms), fading as it goes: Nova's round button.
  */
 class RingDrawable(context: Context) : Drawable() {
     private val d = context.resources.displayMetrics.density
     private val face = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = max(1f, Math.round(d).toFloat())
-        color = Nova.BORDER_STRONG
-    }
     private val light = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = max(1.5f, 1.5f * d)
@@ -291,11 +234,10 @@ class RingDrawable(context: Context) : Drawable() {
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.width() <= 0 || b.height() <= 0) return
-        val r = min(b.width(), b.height()) / 2f - ring.strokeWidth / 2
+        val r = min(b.width(), b.height()) / 2f
         oval.set(b.exactCenterX() - r, b.exactCenterY() - r, b.exactCenterX() + r, b.exactCenterY() + r)
-        face.color = if (pressed) Nova.PRESS else Nova.BG
+        face.color = if (pressed) Nova.CHOSEN else Nova.RAISED
         canvas.drawOval(oval, face)
-        canvas.drawOval(oval, ring)
         if (started < 0) return
         val t = (android.os.SystemClock.uptimeMillis() - started) / RUN
         if (t >= 1f) {
@@ -304,9 +246,10 @@ class RingDrawable(context: Context) : Drawable() {
         }
         val e = 1f - (1f - t) * (1f - t) // ease-out
         val head = -90f + 360f * e
+        oval.inset(light.strokeWidth / 2, light.strokeWidth / 2)
         val fade = if (t < 0.75f) 1f else 1f - (t - 0.75f) / 0.25f
         light.shader = android.graphics.SweepGradient(oval.centerX(), oval.centerY(),
-            intArrayOf(0x00FFFFFF, Scene.alpha(0xFFFFFFFF.toInt(), fade), Scene.alpha(Nova.KEY, fade)), floatArrayOf(0f, 0.2f, 0.25f))
+            intArrayOf(0x00C18B68, Scene.alpha(Nova.KEY, fade)), floatArrayOf(0f, 0.25f))
         canvas.save()
         canvas.rotate(head - 90f, oval.centerX(), oval.centerY())
         canvas.drawArc(oval, 0f, 90f, false, light)

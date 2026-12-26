@@ -260,9 +260,9 @@ class MainActivity : AppCompatActivity() {
             addView(column, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
         }
 
-        // The tab bar: black under a #333 line, docked at the bottom; each tab a 22 icon over its name (10, capitals),
-        // Nova's line icons ([NovaIcon]); the open one ink, Bold and its icon's lines heavier, the others #8F8F8F.
-        // Changing tab, a light glides along the line.
+        // The tab bar: the cards' near-black (#12110F), no line, docked at the bottom; each tab a 22 icon over its name (10, capitals),
+        // Nova's line icons ([NovaIcon]); the open one clay, its icon's lines heavier, the others #9C958A.
+        // Changing tab, a light glides along its top edge.
         val tabBar = GlassBar(c, behind, 0f, true).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.TOP
@@ -337,7 +337,7 @@ class MainActivity : AppCompatActivity() {
     private fun select(t: Tab) {
         if (t != tab) {
             AppLog.ui("tab: ${t.title}")
-            // A light glides along the tab bar's line from the old tab to the new one (900 ms) and the page rises 28 dp
+            // A light glides along the tab bar's top edge from the old tab to the new one (900 ms) and the page rises 28 dp
             // into place (520 ms), as Nova's.
             if (::dock.isInitialized) dock.glide(tab.ordinal, t.ordinal, Tab.entries.size)
             content.alpha = 0f
@@ -348,7 +348,6 @@ class MainActivity : AppCompatActivity() {
         tabViews.forEach { (k, v) ->
             val on = k == t
             v.second.setTextColor(if (on) Nova.ON else Nova.OFF)
-            v.second.typeface = if (on) Nova.bold(this) else Nova.regular(this)
             tabIcons[k]?.apply {
                 tint = if (on) Nova.ON else Nova.OFF
                 chosen = on

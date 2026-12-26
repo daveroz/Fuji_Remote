@@ -596,7 +596,7 @@ private class RoundedImageView(c: android.content.Context, private val radius: F
 
 /**
  * A scrolling row of film simulations, each a small picture in its look with the name under it;
- * the chosen one in the lit frame, its name in clay, scrolled into view. A change ticks.
+ * the chosen one on a lighter ground, its name in ecru, scrolled into view. A change ticks.
  */
 @SuppressLint("ViewConstructor") // made in code only
 private class FilmStrip(c: android.content.Context, names: List<String>, private val onPick: (Int) -> Unit) : android.widget.HorizontalScrollView(c) {
@@ -653,7 +653,7 @@ private class FilmStrip(c: android.content.Context, names: List<String>, private
         cells.forEachIndexed { i, cell ->
             val on = i == index
             cell.background = if (on) RaisedDrawable(context, 0f) else null
-            labels[i].setTextColor(if (on) Nova.CLAY else Nova.DIM)
+            labels[i].setTextColor(if (on) Nova.TEXT else Nova.DIM)
         }
     }
 }
