@@ -605,7 +605,6 @@ class NovaIcon(c: Context, kind: NovaIcon.Kind, color: Int = Nova.TEXT_SOFT) : V
 @SuppressLint("ViewConstructor") // made in code only
 class TicketDivider(c: Context) : View(c) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val r = RectF()
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
@@ -620,16 +619,10 @@ class TicketDivider(c: Context) : View(c) {
             canvas.drawLine(x, h / 2, minOf(x + dash, w - notch * 2), h / 2, p)
             x += dash * 2
         }
-        // The notches: the page's night showing through, rimmed like the card.
+        // The notches: the page's black showing through.
         p.style = Paint.Style.FILL
         p.color = Nova.BG
         canvas.drawCircle(0f, h / 2, notch, p)
         canvas.drawCircle(w, h / 2, notch, p)
-        p.style = Paint.Style.STROKE
-        p.color = Nova.BORDER
-        r.set(-notch, 0f, notch, h)
-        canvas.drawArc(r, -90f, 180f, false, p)
-        r.set(w - notch, 0f, w + notch, h)
-        canvas.drawArc(r, 90f, 180f, false, p)
     }
 }

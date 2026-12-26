@@ -107,7 +107,7 @@ class PhotosScreen(private val a: MainActivity) {
             adjustViewBounds = false
             if (cp.thumb != null) setImageBitmap(cp.thumb) else setBackgroundColor(Nova.SURFACE)
         }, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 78)))
-        addView(Kit.label(c, cp.photo.name, if (cp.imported) Nova.GREEN else Nova.DIM, 8f).apply { maxLines = 1 }, Kit.lp(top = Nova.dpi(c, 6)))
+        addView(Kit.label(c, cp.photo.name, if (cp.imported) Nova.GREEN else if (on) Nova.TEXT else Nova.DIM, 8f).apply { maxLines = 1 }, Kit.lp(top = Nova.dpi(c, 6)))
         isClickable = true
         setOnClickListener {
             if (!selected.remove(cp.photo.handle)) selected.add(cp.photo.handle)
@@ -301,7 +301,7 @@ class RemoteScreen(private val a: MainActivity) {
     }
 
     /** "AUTO", lit: the camera picks this value. */
-    private fun autoBadge(): View = Kit.label(c, "Auto", Nova.INK, 10f).apply {
+    private fun autoBadge(): View = Kit.label(c, "Auto", Nova.TEXT, 10f).apply {
         gravity = Gravity.CENTER
         background = Nova.lit(c, 10f)
         setPadding(Nova.dpi(c, 18), Nova.dpi(c, 9), Nova.dpi(c, 18), Nova.dpi(c, 9))
@@ -480,7 +480,7 @@ private class EvScale(c: android.content.Context) : View(c) {
         val span = w - 2 * pad
         val at = ((ev.coerceIn(-3.0, 3.0) + 3) / 6.0 * 18).toFloat() // in thirds from −3
         p.strokeCap = android.graphics.Paint.Cap.BUTT
-        // A row of ticks, as the display's: whole stops taller and lighter (#737373), thirds #4D4D4D.
+        // A row of ticks, as the display's: whole stops taller and lighter (#7F796F), thirds #5C574E.
         for (k in 0..18) {
             val x = pad + span * k / 18f
             val whole = (k - 9) % 3 == 0

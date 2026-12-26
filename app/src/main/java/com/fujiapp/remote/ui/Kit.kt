@@ -73,8 +73,11 @@ object Kit {
         gravity = Gravity.CENTER_VERTICAL
     }
 
-    /** A hairline: #262626, 1 px. */
-    fun hairline(c: Context, color: Int = Nova.BORDER_SOFT) = View(c).apply {
+    /** A hairline: #2A2824, 1 px, whatever the layout asks (a plain view told to wrap would fill the card). */
+    fun hairline(c: Context, color: Int = Nova.BORDER_SOFT): View = object : View(c) {
+        override fun onMeasure(w: Int, h: Int) =
+            setMeasuredDimension(getDefaultSize(0, w), Math.max(1, Math.round(Nova.dp(context, 1f))))
+    }.apply {
         setBackgroundColor(color)
         layoutParams = LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(Nova.dp(c, 1f))))
     }
@@ -91,7 +94,7 @@ object Kit {
         layoutParams = lp(top = Nova.dpi(c, 28), bottom = Nova.dpi(c, 12))
     }
 
-    /** A card to put rows in: flat #111, square. */
+    /** A card to put rows in: flat #12110F, square. */
     fun panel(c: Context, padH: Int = 16, padV: Int = 4) = column(c).apply {
         background = Nova.glass(c, PANEL_RADIUS)
         setPadding(Nova.dpi(c, padH), Nova.dpi(c, padV), Nova.dpi(c, padH), Nova.dpi(c, padV))
@@ -121,7 +124,7 @@ object Kit {
         })
     }
 
-    /** A strip of readouts side by side, as the display's: a label (10, capitals) over its figure (17), #262626 between. */
+    /** A strip of readouts side by side, as the display's: a label (10, capitals) over its figure (17), #2A2824 between. */
     fun readoutStrip(c: Context, items: List<Pair<String, String>>): View = row(c).apply {
         background = Nova.glass(c, PANEL_RADIUS)
         setPadding(0, Nova.dpi(c, 16), 0, Nova.dpi(c, 16))
@@ -145,14 +148,14 @@ object Kit {
     enum class Style { PRIMARY, SECONDARY, QUIET }
 
     /**
-     * A button, square: filled in ink with black words (primary: the page's main action), a 1 px #333 line (secondary),
+     * A button, a pill: filled in burnt sienna with ecru words (primary: the page's main action), on the raised ground (secondary),
      * or words alone (quiet). Capitals, 12, Bold, +0.1em. Its label stays on one line, shrinking to fit a narrow button
      * rather than wrapping. [compact] is 44 dp tall instead of 48. It ticks.
      */
     fun button(c: Context, title: String, style: Style = Style.PRIMARY, icon: LineIcon.Kind? = null, compact: Boolean = false, onClick: () -> Unit) = TextView(c).apply {
         text = title
         val color = when (style) {
-            Style.PRIMARY -> Nova.INK
+            Style.PRIMARY -> Nova.TEXT
             Style.SECONDARY -> Nova.TEXT
             Style.QUIET -> Nova.MUTED
         }
@@ -171,8 +174,8 @@ object Kit {
         minHeight = Nova.dpi(c, if (compact) 44 else 48)
         setPadding(Nova.dpi(c, 18), 0, Nova.dpi(c, 18), 0)
         background = when (style) {
-            Style.PRIMARY -> Nova.key(c, -1f)
-            Style.SECONDARY -> Nova.dark(c, -1f)
+            Style.PRIMARY -> Nova.key(c)
+            Style.SECONDARY -> Nova.dark(c)
             Style.QUIET -> Nova.pressable(Nova.box(c, 0, 0, 0f), Nova.box(c, Nova.PRESS, 0, 0f))
         }
         isClickable = true
@@ -184,7 +187,7 @@ object Kit {
     }
 
     /**
-     * A round button for an icon alone: for steps, closing, small actions (44 dp, thumb-sized). A 1 px #4D4D4D ring;
+     * A round button for an icon alone: for steps, closing, small actions (44 dp, thumb-sized). A 1 px #5C574E ring;
      * pressed, it ticks and a light runs once round the ring ([RingDrawable]).
      */
     fun iconButton(c: Context, icon: LineIcon.Kind, description: String, sizeDp: Int = 44, onClick: () -> Unit): View =
@@ -256,8 +259,8 @@ object Kit {
     }
 
     /**
-     * A choice of a few, Nova's switch after a car's mode selector: cells side by side stepping black to grey, the lit
-     * frame sliding to the choice with a glint, its word in clay and Bold, the others #8F8F8F. Every word is the same
+     * A choice of a few, Nova's switch after a car's mode selector: cells side by side on one ground, the chosen
+     * one lighter with its word in ecru, the others #9C958A. Every word is the same
      * size, the biggest up to 16 sp at which the longest fits its cell (see [SegmentTrack]). Tap a word or swipe
      * across; a change ticks.
      */
@@ -273,13 +276,10 @@ object Kit {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 letterSpacing = 0.1f
-                minHeight = Nova.dpi(c, 42)
+                minHeight = Nova.dpi(c, 44)
                 setPadding(Nova.dpi(c, 6), 0, Nova.dpi(c, 6), 0)
                 isClickable = true
-                setOnClickListener {
-                    if (i == track.chosen) track.shine() // the chosen one again: the glint alone, as on the web
-                    onPick(i)
-                }
+                setOnClickListener { onPick(i) }
             }
         }
         private val track: SegmentTrack = SegmentTrack(c, items) { onPick(it) }
@@ -290,8 +290,8 @@ object Kit {
 
     /**
      * A set of choices as equal cells: every option the same width and height, edge to edge across the row with equal
-     * gaps (in as many even rows as it takes), square with a 1 px #333 line; the chosen one in the lit frame, its word
-     * in clay, never bigger or smaller than the rest. Labels shrink to fit their cell. A change ticks.
+     * gaps (in as many even rows as it takes), square, on the raised ground; the chosen one lighter, its word
+     * in ecru, never bigger or smaller than the rest. Labels shrink to fit their cell. A change ticks.
      */
     class Chips(c: Context, private val options: List<String>, heightDp: Int = 38, private val onPick: (Int) -> Unit) {
         private val ctx = c
@@ -318,8 +318,7 @@ object Kit {
             chosen = index
             chips.forEachIndexed { i, chip ->
                 val on = i == index
-                chip.setTextColor(if (on) Nova.CLAY else Nova.TEXT_SOFT)
-                chip.typeface = if (on) Nova.bold(ctx) else Nova.regular(ctx)
+                chip.setTextColor(if (on) Nova.TEXT else Nova.TEXT_SOFT)
                 chip.background = if (on) RaisedDrawable(ctx, 0f) else Theme.dark(ctx, Nova.CONTROL_RADIUS, false)
             }
         }
@@ -353,8 +352,8 @@ object Kit {
             trackActiveTintList = ColorStateList.valueOf(Nova.KEY)
             trackInactiveTintList = ColorStateList.valueOf(Nova.BORDER)
             thumbTintList = ColorStateList.valueOf(Nova.ON)
-            haloTintList = ColorStateList.valueOf(0x14FFFFFF)
-            // A square ink thumb (if the slider won't take it, its own stays, tinted ink).
+            haloTintList = ColorStateList.valueOf(Scene.alpha(Nova.KEY, 0.12f))
+            // A square clay thumb (if the slider won't take it, its own stays, tinted clay).
             runCatching { setCustomThumbDrawable(RoundedDrawable(Nova.ON, 0, 0f, 0f)) }
                 .onFailure { com.fujiapp.remote.util.AppLog.add("slider thumb: ${it.message}") }
             addOnChangeListener { _, v, fromUser ->
@@ -419,7 +418,7 @@ object Kit {
         }
     }
 
-    /** A thin progress line in clay on #262626. */
+    /** A thin progress line in clay on #2A2824. */
     fun progress(c: Context) = LinearProgressIndicator(c).apply {
         isIndeterminate = true
         setIndicatorColor(Nova.KEY)
@@ -441,24 +440,19 @@ object Kit {
 }
 
 /**
- * Nova's switch: the options' cells stepping black to grey (#141414 → #1F1F1F; three: #121212, #1A1A1A, #232323) in a
- * 1 px #333 line; the lit frame (#B2B2B2 over 6% white) slides over the chosen option in 460 ms with a glint running
- * through it, the words blending from #8F8F8F to clay (Bold) as it reaches them. A change ticks. A swipe across the
- * switch picks the option under the finger ([onSwipe]).
+ * Nova's switch: the options' cells on one ground (#1B1A17; #22201D on a card), no line, the chosen one lighter (#4A463E)
+ * with its word in ecru at the same weight, the change fading over in 420 ms. A change ticks. A swipe across the switch
+ * picks the option under the finger ([onSwipe]).
  */
 @SuppressLint("ViewConstructor") // made in code only
 class SegmentTrack(c: Context, private val labels: List<TextView>, private val onSwipe: ((Int) -> Unit)? = null) : LinearLayout(c) {
-    private val px = c.resources.displayMetrics.density
-    private val line = kotlin.math.max(1f, Math.round(px).toFloat())
     private val paint = android.graphics.Paint()
-    private val pill = android.graphics.RectF()
-    private val raised = RaisedDrawable(c, 0f)
     private val slop = android.view.ViewConfiguration.get(c).scaledTouchSlop
-    private var at = -1f
     private var target = -1
-    private var glint = -1f
-    private var slide: android.animation.ValueAnimator? = null
-    private var shine: android.animation.ValueAnimator? = null
+    /** How chosen each cell looks (0 to 1). */
+    private val shown = FloatArray(labels.size)
+    private var ground = Theme.GROUND
+    private var change: android.animation.ValueAnimator? = null
     private var downX = 0f
     private var swiping = false
 
@@ -467,14 +461,11 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val o
         // the cells side by side as boxes, not lined up on their words' baselines (which pushed a smaller word down)
         isBaselineAligned = false
         setWillNotDraw(false)
-        val p = line.toInt()
-        setPadding(p, p, p, p)
     }
 
     /*
-     * Every word in one size: the biggest, up to MAX_SP, at which the longest fits its cell when Bold, as the chosen
-     * one is. Each word shrinking on its own made the long ones smaller than the short ones, and the chosen one
-     * smaller again once it turned Bold, so the words changed size as the frame moved.
+     * Every word in one size: the biggest, up to MAX_SP, at which the longest fits its cell. Each word
+     * shrinking on its own made the long ones smaller than the short ones.
      */
     private var fittedTo = -1
 
@@ -491,7 +482,7 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val o
         val m = resources.displayMetrics
         fun px(sp: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, Nova.sp(sp), m)
         val cell = (w - paddingLeft - paddingRight) / labels.size.toFloat()
-        val probe = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Nova.bold(context) }
+        val probe = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Nova.regular(context) }
         var size = px(MAX_SP)
         for (t in labels) {
             val word = t.transformationMethod?.getTransformation(t.text, t)?.toString() ?: t.text.toString() // in capitals
@@ -510,65 +501,42 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val o
         const val MAX_SP = 16f
     }
 
-    /** Picks option [index]: the frame slides over to it, with a glint and a tick, when it was over another; it jumps there the first time. */
+    /** Picks option [index]: the old cell darkens as the new one lightens, with a tick; at once the first time. */
     fun select(index: Int) {
         if (index == target) return
+        val first = target < 0
         target = index
-        slide?.cancel()
-        if (at >= 0f && isAttachedToWindow && isShown) {
+        change?.cancel()
+        if (!first && isAttachedToWindow && isShown) {
             Nova.feel(this, Nova.SWITCH)
-            slide = android.animation.ValueAnimator.ofFloat(at, index.toFloat()).apply {
-                duration = 460
-                interpolator = Theme.ease()
+            val from = shown.clone()
+            change = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 420
                 addUpdateListener {
-                    at = it.animatedValue as Float
+                    val f = it.animatedValue as Float
+                    for (i in shown.indices) shown[i] = from[i] + ((if (i == target) 1f else 0f) - from[i]) * f
                     paintLabels()
                     invalidate()
                 }
                 start()
             }
-            shine()
         } else {
-            at = index.toFloat()
+            for (i in shown.indices) shown[i] = if (i == index) 1f else 0f
             paintLabels()
             invalidate()
         }
     }
 
-    /** The option the frame is over, or -1 before the first [select]. */
-    val chosen: Int get() = target
-
-    /**
-     * The glint: a band of light running left to right through the lit frame as it fades, over the words, on Nova's
-     * ease, so it crosses quickly and bright and fades as the frame lands (the trip planner's, to the frame).
-     */
-    fun shine() {
-        if (at < 0f || !isAttachedToWindow) return
-        shine?.cancel()
-        shine = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 760
-            interpolator = Theme.ease()
-            addUpdateListener {
-                glint = it.animatedValue as Float
-                invalidate()
-            }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    glint = -1f
-                    invalidate()
-                }
-            })
-            start()
-        }
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // on a card the ground would hardly show: a step lighter there
+        val onCard = generateSequence(parent) { it.parent }.any { (it as? View)?.background is Theme.Card }
+        ground = if (onCard) Nova.RAISED else Theme.GROUND
     }
 
+    /** The words: label grey to ecru as their cell lightens, at one weight. */
     private fun paintLabels() {
-        labels.forEachIndexed { i, t ->
-            val near = (1f - kotlin.math.abs(at - i)).coerceAtLeast(0f)
-            t.setTextColor(Scene.mix(Nova.OFF, Nova.CLAY, near))
-            val tf = if (near > 0.5f) Nova.bold(context) else Nova.regular(context)
-            if (t.typeface != tf) t.typeface = tf
-        }
+        labels.forEachIndexed { i, t -> t.setTextColor(Scene.mix(Nova.OFF, Nova.TEXT, shown[i])) }
     }
 
     override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean {
@@ -597,48 +565,15 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val o
         return true
     }
 
+    /** Each cell on the ground, lighter as it is chosen. */
     override fun onDraw(canvas: android.graphics.Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
         val n = labels.size
-        if (w <= 0f || h <= 0f || n == 0) return
-        val cell = (w - 2 * line) / n
-        paint.style = android.graphics.Paint.Style.FILL
+        if (width <= 0 || height <= 0 || n == 0) return
+        val cell = width / n.toFloat()
         for (i in 0 until n) {
-            paint.color = when (n) {
-                2 -> if (i == 0) 0xFF141414.toInt() else 0xFF1F1F1F.toInt()
-                3 -> intArrayOf(0xFF121212.toInt(), 0xFF1A1A1A.toInt(), 0xFF232323.toInt())[i]
-                else -> Scene.mix(0xFF121212.toInt(), 0xFF232323.toInt(), if (n == 1) 0f else i / (n - 1f))
-            }
-            canvas.drawRect(line + i * cell, line, line + (i + 1) * cell, h - line, paint)
+            paint.color = Scene.mix(ground, Nova.PICKED, shown[i])
+            canvas.drawRect(Math.round(i * cell).toFloat(), 0f, Math.round((i + 1) * cell).toFloat(), height.toFloat(), paint)
         }
-        paint.style = android.graphics.Paint.Style.STROKE
-        paint.strokeWidth = line
-        paint.color = Nova.BORDER
-        canvas.drawRect(line / 2, line / 2, w - line / 2, h - line / 2, paint)
-        if (at < 0f) return
-        pill.set(at * cell, 0f, at * cell + cell + 2 * line, h)
-        raised.setBounds(pill.left.toInt(), 0, pill.right.toInt(), h.toInt())
-        raised.draw(canvas)
-    }
-
-    /** The glint goes over the words, as on the web, inside the frame's line. */
-    override fun dispatchDraw(canvas: android.graphics.Canvas) {
-        super.dispatchDraw(canvas)
-        if (glint < 0f || at < 0f || pill.isEmpty) return
-        // a band 45% of the frame wide, from just left of it to just past its right side, white at 32% fading to 0
-        val inner = pill.width() - 2 * line
-        val gw = inner * 0.45f
-        val x = pill.left + line - gw + glint * inner * 1.44f
-        canvas.save()
-        canvas.clipRect(pill.left + line, pill.top + line, pill.right - line, pill.bottom - line)
-        paint.style = android.graphics.Paint.Style.FILL
-        paint.shader = android.graphics.LinearGradient(x, 0f, x + gw, 0f,
-            intArrayOf(0x00FFFFFF, Scene.alpha(0xFFFFFFFF.toInt(), 0.32f * (1 - glint)), 0x00FFFFFF), null,
-            android.graphics.Shader.TileMode.CLAMP)
-        canvas.drawRect(x, pill.top, x + gw, pill.bottom, paint)
-        paint.shader = null
-        canvas.restore()
     }
 }
 

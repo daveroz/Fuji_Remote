@@ -160,31 +160,31 @@ says so once and suggests turning Location sync off.
 ### Layout
 
 **Nova, the driver display**, as in the trip planner, SAB Monitor, LotoLab, Worldly and the TV launcher (the
-`Nova_Visuals` repository). The page is **black**. Cards are **flat #111**, square, with #262626 hairlines between
-rows; buttons and wells are square with a 1 px #333 line; icon-only actions are round, a 1 px #4D4D4D ring with a
-light that runs once round it when pressed. Text is in greys from ink (#F2F2F2) down to label (#8F8F8F). There's
-**one accent, clay** (#C18B68), for what's chosen and what's live: a switch's word, a chosen chip's word, the
-exposure mark, the focus square, the slider, the last lit tick of the shutter-count ring. **Sage** (#AAA58C) means
+`Nova_Visuals` repository). The page is **black**. Cards are **flat #12110F**, square, with #2A2824 hairlines between
+rows; no frames: buttons are pills and icon-only actions discs, on a lighter ground (#22201D), a clay light
+running once round a disc when pressed. Text is in warm greys from ecru (#E9E0D0, words and figures only) down to
+label (#9C958A). **Burnt sienna** (#8B5333) fills the main action and the shutter. **Clay** (#C18B68) marks what's
+live: the open tab, the exposure mark, the focus square, the slider, the last lit tick of the shutter-count ring. **Sage** (#AAA58C) means
 fine and clay "needs a look", always with words. No glass, no glow, no gradients.
 
 **The head** is a kicker (a square status dot and how the camera is reached, in spaced capitals) over the title, the
 camera's name in big Bold capitals, and the log as a round button. While the camera is on Wi-Fi, the head still names
-it and says how it's reached ("Remote · Wi-Fi"). **The tab bar** is black under a #333 line; the open tab is ink and
-Bold, the others grey. Changing tab, a light glides along the line from the old tab to the new one and the page rises
+it and says how it's reached ("Remote · Wi-Fi"). **The tab bar** is the cards' near-black (#12110F), no line; the open tab is
+clay, the others grey. Changing tab, a clay light glides along its top edge from the old tab to the new one and the page rises
 into place, all within 1.2 s of the touch.
 
 **Choices.** A **switch** (Camera / Library / Lab, the Lab's five groups, the Library's All / Film stocks / Cinema /
-My recipes) is Nova's car mode selector: cells stepping black to grey, the lit frame (#B2B2B2 over a 6% white fill)
-sliding to the choice with a glint running through it, the chosen word in clay and Bold; tap a word or swipe across.
+My recipes) is Nova's car mode selector: cells on one ground, the chosen one lighter (#4A463E) with its word in
+ecru, the change fading over (until 0.21 a lit frame sliding to the choice, with a glint); tap a word or swipe across.
 A **set of choices** (grain, Color Chrome, dynamic range, the location interval) is a row of equal square cells across
-the full width, in even rows when it needs more than one; the chosen one takes the lit frame and a clay word, never
-resized. The page's main action is filled in ink with black words; the **shutter** is the lit round button, an ink
-disc in a thin ring. Inputs are sunk wells whose line turns clay while you type. Big readings (the shutter count, the
-remote's exposure, a backup's date) are ink figures in Bold. Something that can't be used shows at 40%.
+the full width, in even rows when it needs more than one; the chosen one takes the lighter ground and an ecru word, never
+resized. The page's main action is a pill filled in burnt sienna with ecru words; the **shutter** is a sienna
+disc in a thin ring. Inputs are #22201D boxes with a 2 dp bar along the foot that turns clay while you type. Big readings (the shutter count, the
+remote's exposure, a backup's date) are ecru figures in Bold. Something that can't be used shows at 40%.
 
 **Everything lines up**: every shape fills its bounds exactly, so edges meet the page margins (16 dp) and gaps are
 even. Status lights are small square dots, the remote's exposure scale is a row of ticks with the value in clay,
-Equipment shows the shutter's actuations as a **ring of 60 ticks** lit in ink to the share of its rated life, and
+Equipment shows the shutter's actuations as a **ring of 60 ticks** lit in stone (#BCB7AC) to the share of its rated life, and
 backups are dated tickets with their recipes as chips. **Icons** are solid shapes with their details cut out, and
 square-capped strokes, drawn in code. **Haptics**: buttons, rows and tabs tick; a switch's choice moving ticks as a
 segment (Android 14 and up), following the phone's own touch-feedback setting.
@@ -197,13 +197,13 @@ with AES-256, and the build unlocks them into `app/src/main/assets/fonts/` with 
 one the other Nova apps use; without it the APK shows the system's sans. The drawing is Nova's Android classes, shared with LotoLab, Worldly and the TV
 launcher: `Theme` (colours, type, haptics, flat cards, buttons), `Stage`, `Scene` (the accent) and `GlassBar` (the tab
 bar and its glide); `Look`, `Optics`, `Lens` and `BackdropFrame` remain from the glass look and draw nothing now.
-`ui/Nova.kt` is the app's way in, and `ui/Glass.kt` holds its own pieces (the lit frame, the shutter, the toggle, the
-tick ring, the round button's ring). The layout keeps the restraint of medium-format camera software: generous
+`ui/Nova.kt` is the app's way in, and `ui/Glass.kt` holds its own pieces (the chosen ground, the shutter, the toggle, the
+tick ring, the round button). The layout keeps the restraint of medium-format camera software: generous
 margins, big figures for the readings that matter, small labels and hairline rules.
 
 The launcher icon is from Nova 2's **app icon family**, as the trip planner's, SAB Monitor's, LotoLab's, Worldly's and
-the TV launcher's: on black, a rangefinder camera drawn in one light grey line (3.2 dp, square ends), its viewfinder
-window in clay. `python3 assets/make_icon.py` draws it (with
+the TV launcher's: on black, a rangefinder camera drawn in one ecru line (3.2 dp, square ends), its viewfinder
+window in burnt sienna. `python3 assets/make_icon.py` draws it (with
 `assets/app_icon.py`, copied from `Nova_Visuals`), along with its themed-icon silhouette.
 
 ---
