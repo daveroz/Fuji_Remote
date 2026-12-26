@@ -51,7 +51,7 @@ class EquipmentScreen(private val a: MainActivity) {
                 }, Kit.lp(0, weight = 1f))
                 addView(Kit.column(c).apply {
                     gravity = Gravity.END
-                    addView(Kit.label(c, "Read", Nova.DIM, 8f))
+                    addView(Kit.label(c, "Read", Nova.DIM, 8f).apply { gravity = Gravity.END })
                     addView(readText, Kit.lp(Kit.WRAP, top = Nova.dpi(c, 8)))
                 }, Kit.lp(0, weight = 1f))
             }, Kit.lp(top = Nova.dpi(c, 14)))

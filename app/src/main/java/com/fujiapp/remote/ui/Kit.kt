@@ -73,8 +73,11 @@ object Kit {
         gravity = Gravity.CENTER_VERTICAL
     }
 
-    /** A hairline: #2A2824, 1 px. */
-    fun hairline(c: Context, color: Int = Nova.BORDER_SOFT) = View(c).apply {
+    /** A hairline: #2A2824, 1 px, whatever the layout asks (a plain view told to wrap would fill the card). */
+    fun hairline(c: Context, color: Int = Nova.BORDER_SOFT): View = object : View(c) {
+        override fun onMeasure(w: Int, h: Int) =
+            setMeasuredDimension(getDefaultSize(0, w), Math.max(1, Math.round(Nova.dp(context, 1f))))
+    }.apply {
         setBackgroundColor(color)
         layoutParams = LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(Nova.dp(c, 1f))))
     }
