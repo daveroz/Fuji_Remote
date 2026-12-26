@@ -191,8 +191,10 @@ segment (Android 14 and up), following the phone's own touch-feedback setting.
 
 ### Look
 
-Type is **Futura 100**: Text Medium for reading and Bold for titles, figures and what's chosen
-(`app/src/main/assets/fonts/`). The drawing is Nova's Android classes, shared with LotoLab, Worldly and the TV
+Type is **Futura 100**: Text Medium for reading and Bold for titles, figures and what's chosen. It's a licensed
+face, so its files are never in the repository (since 0.20.3): `.github/futura100.tar.enc` holds the two cuts locked
+with AES-256, and the build unlocks them into `app/src/main/assets/fonts/` with the `FUTURA100_KEY` secret, the same
+one the other Nova apps use; without it the APK shows the system's sans. The drawing is Nova's Android classes, shared with LotoLab, Worldly and the TV
 launcher: `Theme` (colours, type, haptics, flat cards, buttons), `Stage`, `Scene` (the accent) and `GlassBar` (the tab
 bar and its glide); `Look`, `Optics`, `Lens` and `BackdropFrame` remain from the glass look and draw nothing now.
 `ui/Nova.kt` is the app's way in, and `ui/Glass.kt` holds its own pieces (the lit frame, the shutter, the toggle, the
