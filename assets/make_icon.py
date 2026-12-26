@@ -1,6 +1,6 @@
 """Fuji Remote's app icon, in Nova 2's app icon family (Nova_Visuals' tools/app_icon.py, copied beside this file as
-assets/app_icon.py): on black, a rangefinder camera drawn in one light grey line (its body, its lens, the shutter
-button) and its viewfinder window in clay.
+assets/app_icon.py): on black, a rangefinder camera drawn in one ecru line (its body, its lens, the shutter
+button) and its viewfinder window in burnt sienna.
 
 Writes, run from the repository root (needs numpy and Pillow):
   app/src/main/res/mipmap-*dpi/ic_launcher_{background,foreground}.webp   the adaptive icon's layers
