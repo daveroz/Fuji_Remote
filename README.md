@@ -202,8 +202,8 @@ tick ring, the round button). The layout keeps the restraint of medium-format ca
 margins, big figures for the readings that matter, small labels and hairline rules.
 
 The launcher icon is from Nova 2's **app icon family**, as the trip planner's, SAB Monitor's, LotoLab's, Worldly's and
-the TV launcher's: on black, a rangefinder camera drawn in one ecru line (3.2 dp, square ends), its viewfinder
-window in burnt sienna. `python3 assets/make_icon.py` draws it (with
+the TV launcher's: a rangefinder camera drawn in one white line (3.2 dp, square ends), its viewfinder
+window solid, on the family's light in green. `python3 assets/make_icon.py` draws it (with
 `assets/app_icon.py`, copied from `Nova_Visuals`), along with its themed-icon silhouette.
 
 ---
