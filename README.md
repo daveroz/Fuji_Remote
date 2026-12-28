@@ -118,13 +118,13 @@ while its Wi-Fi is on; the app reconnects Bluetooth directly when you close Phot
   camera to list them too (its format filter, `0xD604`), but an X100VI keeps a RAW+JPEG pair as one
   picture and hands the RAW part out only through Fujifilm's extension commands, which the app
   can't use yet: for RAWs, use a card reader or the camera's USB card-reader mode for now.
-- **Remote** fits on one screen: the live view (tap it to focus there); a readout laid out like a
-  camera's rear screen (aperture and shutter speed large with ‹ › to step them, the exposure
-  scale, ISO, mode, shots left, battery); a row of tiles like Leica's for film simulation, white
-  balance, flash, timer and ISO; a **Focus** button (half press and hold; tap again to let go) and
-  the shutter. The values
+- **Remote** fits on one screen: the live view (tap it to focus there), with the mode, focus mode, shots left and battery
+  over it; the **aperture, shutter speed, exposure and ISO**: tap one, then slide the dial or use − and +; film
+  simulation, white balance, flash and timer; a **Focus** button (half press and hold; tap again to let go) and the
+  shutter. The camera takes aperture, shutter and exposure a third of a stop at a time, so the dial sends its steps one
+  after the other, and goes back to the camera's value if it refuses. The values
   follow the camera as its dials turn. A dial set to a value wins: the app shows it but can't
-  change it, and in modes A, S and P the value the camera picks is dimmed. The tiles offer what XApp's
+  change it, and in modes A, S and P the value the camera picks says "auto". The tiles offer what XApp's
   remote offers, with XApp's names for every value, each from the values the camera accepts at
   that moment (Fujifilm's settings list, `0x902B`, as XApp reads it). A
   setting the camera doesn't offer (film simulation while a custom setting decides it, say) isn't
@@ -179,7 +179,7 @@ you type. Something that can't be used is dimmed. A recipe's film and range, and
 Koma: plain words, neither bold nor in capitals, 4 apart, filling the row as one shape.
 
 **Sizes** are Nova's: 34 for a page's number, 22, 16 for names, 14 for notes, 12 for labels. Equipment shows the shutter's
-actuations on a **scale** up to its rated life, a tick for every 2%, lit to the share used, and the remote's exposure scale is a row of ticks.
+actuations on a **scale** up to its rated life, a tick for every 2%, lit to the share used, and the remote's dial is a ruler that turns under a mark, a tick for every third of a stop.
 **Haptics**: buttons, rows and tabs tick, following the phone's own touch-feedback setting.
 
 ### Look

@@ -431,14 +431,46 @@ class WifiSession(context: Context, private val camera: CameraSession) {
         _note.value = null
     }
 
-    fun stepShutter(up: Boolean) = remote("shutter ${if (up) "+" else "-"}") { step(it, FujiWifi.STEP_SHUTTER_SPEED, up, "shutter speed") }
-    fun stepAperture(up: Boolean) = remote("aperture ${if (up) "+" else "-"}") { step(it, FujiWifi.STEP_APERTURE, up, "aperture") }
-    fun stepExposure(up: Boolean) = remote("exposure ${if (up) "+" else "-"}") { step(it, FujiWifi.STEP_EXPOSURE_BIAS, up, "exposure") }
+    private val shutterTurn = Turn(FujiWifi.STEP_SHUTTER_SPEED, "shutter speed")
+    private val apertureTurn = Turn(FujiWifi.STEP_APERTURE, "aperture")
+    private val exposureTurn = Turn(FujiWifi.STEP_EXPOSURE_BIAS, "exposure")
+    fun turnShutter(steps: Int) = shutterTurn.by(steps)
+    fun turnAperture(steps: Int) = apertureTurn.by(steps)
+    fun turnExposure(steps: Int) = exposureTurn.by(steps)
+
+    /**
+     * A dial's turns. The camera only takes these values a step at a time, so the steps are counted and sent one after the
+     * other, each once the last is answered: a quick turn there and back sends what's left of it, and a refusal ends it.
+     * Used on the main thread alone.
+     */
+    private inner class Turn(private val op: Int, private val what: String) {
+        private var owed = 0
+        private var going: Job? = null
+
+        fun by(steps: Int) {
+            val w = wifi ?: return
+            if (!ready()) return
+            owed += steps
+            if (going?.isActive == true) return
+            going = scope.launch {
+                while (owed != 0 && _phase.value == WifiPhase.Remote && !_capturing.value) {
+                    val up = owed > 0
+                    owed += if (up) -1 else 1
+                    var taken = false
+                    perform("$what ${if (up) "+" else "-"}", w) { taken = step(it, op, up, what) }
+                    if (!taken) break
+                }
+                owed = 0
+            }
+        }
+    }
+
     fun setIso(value: Long) = remote("iso $value") {
         if (!it.set32(FujiWifi.ISO, value.toInt())) _note.value = "The camera kept its ISO: its ISO dial is probably set to a value."
     }
 
-    private fun step(w: FujiWifi, op: Int, up: Boolean, what: String) {
+    /** One step up or down; false when the camera refused it. */
+    private fun step(w: FujiWifi, op: Int, up: Boolean, what: String): Boolean {
         val code = w.step(op, up)
         _note.value = when {
             code != Ptp.OK -> "The camera didn't change the $what: its dial is set to a value."
@@ -448,28 +480,37 @@ class WifiSession(context: Context, private val camera: CameraSession) {
                 "In mode ${modeText(values[FujiWifi.SHOOTING_MODE]!!)} the camera picks the aperture: set the aperture ring to a value to choose it."
             else -> null
         }
+        return code == Ptp.OK
     }
 
     private fun remote(what: String, whileCapturing: Boolean = false, action: suspend (FujiWifi) -> Unit) {
         val w = wifi ?: return
-        if (_phase.value != WifiPhase.Remote) return
+        if (!ready(whileCapturing)) return
+        scope.launch { perform(what, w, action) }
+    }
+
+    /** The remote can take an order now; while a picture saves it says to wait. */
+    private fun ready(whileCapturing: Boolean = false): Boolean {
+        if (_phase.value != WifiPhase.Remote) return false
         if (_capturing.value && !whileCapturing) {
             _note.value = "Wait for the picture to be saved."
-            return
+            return false
         }
+        return true
+    }
+
+    private suspend fun perform(what: String, w: FujiWifi, action: suspend (FujiWifi) -> Unit) {
         AppLog.ui("remote: $what")
-        scope.launch {
-            try {
-                io.withLock { withContext(Dispatchers.IO) { action(w) } }
-                if (!_capturing.value) refreshReadings(full = false)
-            } catch (c: CancellationException) {
-                throw c
-            } catch (t: Throwable) {
-                AppLog.error("remote $what", t)
-                _capturing.value = false
-                // A connection that's gone stays gone: end the page rather than fail every tap.
-                if (t is java.net.SocketException) fail("remote", IOException("The connection to the camera's Wi-Fi was lost."))
-            }
+        try {
+            io.withLock { withContext(Dispatchers.IO) { action(w) } }
+            if (!_capturing.value) refreshReadings(full = false)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            AppLog.error("remote $what", t)
+            _capturing.value = false
+            // A connection that's gone stays gone: end the page rather than fail every tap.
+            if (t is java.net.SocketException) fail("remote", IOException("The connection to the camera's Wi-Fi was lost."))
         }
     }
 

@@ -2,6 +2,7 @@ package com.fujiapp.remote
 
 import com.fujiapp.remote.usb.Ptp
 import com.fujiapp.remote.wifi.FujiWifi
+import com.fujiapp.remote.wifi.Stops
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -9,6 +10,17 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class WifiTest {
+    @Test
+    fun valuesStandAThirdOfAStopApartOnTheirDials() {
+        assertEquals((0..9).toList(), listOf("f/1", "f/1.1", "f/1.2", "f/1.4", "f/1.6", "f/1.8", "f/2", "f/2.2", "f/2.5", "f/2.8").map(Stops::aperture))
+        assertEquals((12..24).toList(), listOf("f/4", "f/4.5", "f/5", "f/5.6", "f/6.4", "f/7.1", "f/8", "f/9", "f/10", "f/11", "f/13", "f/14", "f/16").map(Stops::aperture))
+        assertEquals((36..42).toList(), listOf("1/125", "1/160", "1/200", "1/250", "1/320", "1/400", "1/500").map(Stops::shutter))
+        assertEquals(listOf(0, 15, 60), listOf("30s", "1s", "1/32000").map(Stops::shutter))
+        assertEquals(listOf(14, 15, 16, 30), listOf("-0.3", "0", "+0.3", "+5").map(Stops::exposure))
+        assertNull(Stops.shutter("—"))
+        assertNull(Stops.aperture(null))
+    }
+
     @Test
     fun shutterSpeedDecodesLikeXApp() {
         assertEquals("1/250", FujiWifi.shutterText(0x80000000L or 250_000L))

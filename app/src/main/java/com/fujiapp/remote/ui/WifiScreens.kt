@@ -7,12 +7,12 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.fujiapp.remote.wifi.CardPhoto
 import com.fujiapp.remote.wifi.FujiWifi
+import com.fujiapp.remote.wifi.Stops
 import com.fujiapp.remote.wifi.WifiPhase
 import kotlinx.coroutines.launch
 
@@ -122,14 +122,14 @@ class PhotosScreen(private val a: MainActivity) : Screen {
 }
 
 /**
- * Remote shooting over Wi-Fi, on one screen: the live view, a readout laid out like a Hasselblad's
- * rear screen (aperture and shutter speed large, ISO, the exposure scale, mode and shots left),
- * a row of setting tiles like Leica's (film simulation, white balance, flash, timer, ISO), focus
- * and the shutter.
+ * Remote shooting over Wi-Fi, on one screen: the live view with the mode, focus mode, shots left and battery over it; the
+ * aperture, shutter speed, exposure and ISO, with one dial that turns the chosen one; film simulation, white balance, flash
+ * and timer; focus and the shutter.
  */
 class RemoteScreen(private val a: MainActivity) : Screen {
     private val c = a
-    private val small = c.resources.configuration.screenWidthDp < 360
+    /** A short phone: a smaller picture and no hint, so the shutter is in reach without scrolling. */
+    private val short = c.resources.configuration.screenHeightDp < 720
     private val status = Kit.text(c, null, Nova.NOTE, Nova.TEXT_SOFT)
     private val progress = Kit.progress(c)
     private val live = TapImageView(c).apply {
@@ -171,10 +171,6 @@ class RemoteScreen(private val a: MainActivity) : Screen {
     private val topLine = Kit.text(c, "", Nova.NOTE, Nova.TEXT_SOFT).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
     private val battery = Kit.text(c, "", Nova.NOTE, Nova.TEXT_SOFT).apply { gravity = Gravity.END }
     private val batteryLed = Kit.led(c, Nova.GREEN)
-    private val apertureValue = big()
-    private val shutterValue = big()
-    private val evScale = EvScale(c)
-    private val evValue = Kit.text(c, "EV 0", Nova.LABEL, Nova.TEXT_SOFT, medium = true).apply { gravity = Gravity.CENTER }
     private val modeValue = Kit.figure(c, "—", Nova.NAME)
     private val shotsValue = Kit.figure(c, "", Nova.NAME).apply {
         gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -182,20 +178,79 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         setCompoundDrawablesRelative(IconDrawable(LineIcon.Kind.SHOTS, Nova.MUTED, c).apply { setBounds(0, 0, size, size) }, null, null, null)
         compoundDrawablePadding = Nova.dpi(c, 8)
     }
-    private val apertureDown = Kit.iconButton(c, LineIcon.Kind.CHEVRON_LEFT, "Smaller aperture number") { a.wifi.stepAperture(false) }
-    private val apertureUp = Kit.iconButton(c, LineIcon.Kind.CHEVRON_RIGHT, "Larger aperture number") { a.wifi.stepAperture(true) }
-    private val shutterDown = Kit.iconButton(c, LineIcon.Kind.CHEVRON_LEFT, "Slower shutter speed") { a.wifi.stepShutter(false) }
-    private val shutterUp = Kit.iconButton(c, LineIcon.Kind.CHEVRON_RIGHT, "Faster shutter speed") { a.wifi.stepShutter(true) }
-    /** In place of the steps when the camera picks the value (its mode, or a dial on A). */
-    private val apertureAuto = autoBadge()
-    private val shutterAuto = autoBadge()
+    /** What the dial can turn, and the one it's on: what was picked, or the first the camera leaves to you. */
+    private enum class Turns(val label: String) { APERTURE("Aperture"), SHUTTER("Shutter"), EXPOSURE("Exposure"), ISO("ISO") }
+    private var picked: Turns? = null
+    private var shownOn: Turns? = null
+    /** An ISO turned to, sent once the dial rests. */
+    private var isoAt: Int? = null
+    private val sendIso = Runnable {
+        isoAt?.let { i -> a.wifi.isoChoices.getOrNull(i)?.let(a.wifi::setIso) }
+        isoAt = null
+        showLater()
+    }
 
-    // The tiles (Leica's grid), as XApp's remote offers these settings.
+    /** Once the camera has had time to answer, its own value again: it may have refused. */
+    private fun showLater() {
+        dial.postDelayed({ if (isoAt == null) render() }, 1500)
+    }
+
+    /** A value over the dial: what it is and where it stands; tap it to turn it. */
+    private inner class Cell(val turns: Turns, private val corners: String) {
+        private val label = Kit.text(c, turns.label, Nova.LABEL, Nova.MUTED).apply { gravity = Gravity.CENTER; maxLines = 1; Nova.autoSize(this, 8f, Nova.LABEL) }
+        private val value = Kit.figure(c, "—", Nova.NAME).apply { gravity = Gravity.CENTER; maxLines = 1; Nova.autoSize(this, 10f, Nova.NAME) }
+        private var on: Boolean? = null
+        val view: View = Kit.column(c).apply {
+            setPadding(Nova.dpi(c, 4), Nova.dpi(c, 10), Nova.dpi(c, 4), Nova.dpi(c, 10))
+            addView(label, Kit.lp(h = Nova.dpi(c, 16)))
+            addView(value, Kit.lp(h = Nova.dpi(c, 22), top = Nova.dpi(c, 2)))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (picked != turns) Nova.feel(it, Nova.SWITCH)
+                picked = turns
+                render()
+            }
+        }
+
+        fun show(text: String, auto: Boolean, chosen: Boolean) {
+            value.text = text
+            label.text = if (auto) "${turns.label} auto" else turns.label
+            label.setTextColor(if (auto) Nova.KEY else if (chosen) Nova.TEXT_SOFT else Nova.MUTED)
+            if (chosen == on) return
+            on = chosen
+            view.isSelected = chosen
+            view.background = Nova.pressable(Kit.part(c, if (chosen) Nova.PICKED else Theme.CARD, corners), Kit.part(c, if (chosen) Nova.PICKED else Nova.PRESS, corners))
+        }
+    }
+
+    private val cells = Turns.entries.mapIndexed { i, t -> Cell(t, if (i == 0) "oiii" else if (i == Turns.entries.lastIndex) "ioii" else "iiii") }
+    private val dial: Dial = Dial(c) { steps ->
+        when (shownOn) {
+            Turns.APERTURE -> a.wifi.turnAperture(steps)
+            Turns.SHUTTER -> a.wifi.turnShutter(steps)
+            Turns.EXPOSURE -> a.wifi.turnExposure(steps)
+            Turns.ISO -> turnIso(steps)
+            null -> Unit
+        }
+    }
+    private val less = Kit.iconButton(c, LineIcon.Kind.MINUS, "Less") { dial.nudge(-1) }
+    private val more = Kit.iconButton(c, LineIcon.Kind.PLUS, "More") { dial.nudge(1) }
+
+    private fun turnIso(steps: Int) {
+        val choices = a.wifi.isoChoices
+        val from = isoAt ?: choices.indexOf(a.wifi.currentValue(FujiWifi.ISO) ?: -1L)
+        isoAt = (from + steps).coerceIn(0, choices.lastIndex)
+        cells.first { it.turns == Turns.ISO }.show(isoName(choices[isoAt!!]), auto = false, chosen = true)
+        dial.removeCallbacks(sendIso)
+        dial.postDelayed(sendIso, ISO_REST_MS)
+    }
+
+    // The tiles, as XApp's remote offers these settings.
     private val filmTile = Layouts.Tile(c, LineIcon.Kind.FILM, "Film sim") { pickSetting(FujiWifi.FILM_SIMULATION, "Film simulation") }
     private val wbTile = Layouts.Tile(c, LineIcon.Kind.WB, "White bal.") { pickSetting(FujiWifi.WHITE_BALANCE, "White balance") }
     private val flashTile = Layouts.Tile(c, LineIcon.Kind.FLASH, "Flash") { pickSetting(FujiWifi.FLASH, "Flash") }
     private val timerTile = Layouts.Tile(c, LineIcon.Kind.TIMER, "Timer") { pickSetting(FujiWifi.SELF_TIMER, "Self-timer") }
-    private val isoTile = Layouts.Tile(c, LineIcon.Kind.ISO, "ISO") { pickIso() }
 
     private val focusButton = Kit.button(c, "Focus", Kit.Style.SECONDARY, LineIcon.Kind.FOCUS) {
         if (a.wifi.focused.value) a.wifi.releaseFocus() else {
@@ -207,49 +262,42 @@ class RemoteScreen(private val a: MainActivity) : Screen {
     private var markerAt: Pair<Float, Float>? = null
     private val shutterButton by lazy { shutter() }
 
-    /** What's happening and the way out, over the live view: one card. */
+    /** The live view's card: how the camera stands and the way out over it, what's happening under it. */
     override val seam: View = Kit.column(c).apply {
         background = Nova.card(c)
         addView(Kit.row(c).apply {
             setPadding(Nova.dpi(c, 16), Nova.dpi(c, 8), Nova.dpi(c, 8), Nova.dpi(c, 4))
-            addView(status, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 12) })
+            addView(modeValue, Kit.lp(Kit.WRAP).apply { marginEnd = Nova.dpi(c, 12) })
+            addView(topLine, Kit.lp(0, weight = 1f))
+            addView(shotsValue, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
+            addView(batteryLed.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = Nova.dpi(c, 12) })
+            addView(battery, Kit.lp(Kit.WRAP).apply { marginEnd = Nova.dpi(c, 12) })
             addView(Kit.iconButton(c, LineIcon.Kind.CLOSE, "Close the remote") { a.closeCameraPage() })
         })
-        addView(progress, Kit.lp(bottom = Nova.dpi(c, 4)).apply { marginStart = Nova.dpi(c, 16); marginEnd = Nova.dpi(c, 16) })
-        // as wide as the page and as tall as the sensor's 3:2 makes it
-        addView(frame, Kit.lp(h = (resources.displayMetrics.widthPixels - 2 * Nova.dpi(c, Nova.page(c)) - 2 * Nova.dpi(c, FRAME_PAD_DP)) * 2 / 3 + 2 * Nova.dpi(c, FRAME_PAD_DP)))
+        // as wide as the page (less on a short phone) and as tall as the sensor's 3:2 makes it
+        val rim = 2 * Nova.dpi(c, FRAME_PAD_DP)
+        val high = (resources.displayMetrics.widthPixels - 2 * Nova.dpi(c, Nova.page(c)) - rim) * 2 / 3 - if (short) Nova.dpi(c, 44) else 0
+        addView(frame, LinearLayout.LayoutParams(high * 3 / 2 + rim, high + rim).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        addView(progress, Kit.lp(top = Nova.dpi(c, 4)).apply { marginStart = Nova.dpi(c, 16); marginEnd = Nova.dpi(c, 16) })
+        addView(status, Kit.lp(top = Nova.dpi(c, 4), bottom = Nova.dpi(c, 10)).apply { marginStart = Nova.dpi(c, 16); marginEnd = Nova.dpi(c, 16) })
     }
 
     override val page = Kit.page(c, Kit.column(c).apply {
         addView(seam)
-        // The readout, as a camera's rear screen.
-        addView(Kit.card(c).apply {
-            addView(Kit.row(c).apply {
-                addView(modeValue, Kit.lp(Kit.WRAP).apply { marginEnd = Nova.dpi(c, 12) })
-                addView(topLine, Kit.lp(0, weight = 1f))
-                addView(shotsValue, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
-                addView(batteryLed.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = Nova.dpi(c, 12) })
-                addView(battery, Kit.lp(Kit.WRAP))
-            })
-            // Aperture on the left, shutter speed on the right, each with its steps on its sides
-            // (‹ f/2.2 ›); when the camera picks one, its steps give way to AUTO under it.
-            addView(Kit.row(c).apply {
-                addView(valueGroup(apertureValue, apertureDown, apertureUp, apertureAuto), Kit.lp(0, weight = 1f))
-                addView(valueGroup(shutterValue, shutterDown, shutterUp, shutterAuto), Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, if (small) 8 else 16) })
-            }, Kit.lp(h = Nova.dpi(c, 44), top = Nova.dpi(c, 12)))
-            addView(Kit.row(c).apply {
-                addView(Kit.iconButton(c, LineIcon.Kind.MINUS, "Less exposure") { a.wifi.stepExposure(false) })
-                addView(Kit.column(c).apply {
-                    addView(evScale, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 24)))
-                    addView(evValue, Kit.lp(top = Nova.dpi(c, 4)))
-                }, Kit.lp(0, weight = 1f).apply {
-                    marginStart = Nova.dpi(c, 8)
-                    marginEnd = Nova.dpi(c, 8)
-                })
-                addView(Kit.iconButton(c, LineIcon.Kind.PLUS, "More exposure") { a.wifi.stepExposure(true) })
-            }, Kit.lp(top = Nova.dpi(c, 12)))
+        // One shape: the four values, the dial that turns the chosen one, and the settings picked from a list.
+        addView(Kit.row(c).apply {
+            cells.forEachIndexed { i, cell -> addView(cell.view, Kit.lp(0, weight = 1f).apply { if (i > 0) marginStart = Nova.dpi(c, 4) }) }
         }, Kit.lp(top = Nova.dpi(c, 12)))
-        addView(Layouts.tileRow(c, listOf(filmTile, wbTile, flashTile, timerTile, isoTile)), Kit.lp(top = Nova.dpi(c, 12)))
+        addView(Kit.row(c).apply {
+            background = Kit.part(c, Theme.CARD, "iiii")
+            val pad = Nova.dpi(c, 12)
+            val over = if (short) Nova.dpi(c, 6) else pad
+            setPadding(pad, over, pad, over)
+            addView(less)
+            addView(dial, Kit.lp(0, h = Nova.dpi(c, 32), weight = 1f).apply { marginStart = pad; marginEnd = pad })
+            addView(more)
+        }, Kit.lp(top = Nova.dpi(c, 4)))
+        addView(Layouts.tileRow(c, listOf(filmTile, wbTile, flashTile, timerTile)), Kit.lp(top = Nova.dpi(c, 4)))
         addView(Kit.row(c).apply {
             addView(focusButton, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 8) })
             addView(shutterButton, Kit.lp(0, weight = 1f))
@@ -263,36 +311,6 @@ class RemoteScreen(private val a: MainActivity) : Screen {
                 a.wifi.focus(p)
             }
         }
-    }
-
-    private fun big() = Kit.figure(c, "—", Nova.SUB).apply {
-        maxLines = 1
-        gravity = Gravity.CENTER
-        // Between its two steps the value shrinks rather than wraps (1/4000 is long).
-        Nova.autoSize(this, 11f, Nova.SUB)
-    }
-
-    /** A value with its steps on its sides: ‹ f/2.2 ›. When the camera picks the value, the steps give way to "Auto" beside it. */
-    private fun valueGroup(value: android.widget.TextView, down: View, up: View, auto: View): View = Kit.row(c).apply {
-        // on a small phone the steps give the value some of their width
-        if (small) listOf(down, up).forEach { it.layoutParams = LinearLayout.LayoutParams(Nova.dpi(c, 36), Nova.dpi(c, 36)) }
-        addView(down)
-        addView(auto, Kit.lp(Kit.WRAP))
-        addView(value, Kit.lp(0, h = Nova.dpi(c, 28), weight = 1f))
-        addView(up)
-    }
-
-    /** "Auto": the camera picks this value. */
-    private fun autoBadge(): View = Kit.label(c, "Auto", Nova.KEY).apply {
-        gravity = Gravity.CENTER
-        visibility = View.GONE
-        contentDescription = "Set by the camera"
-    }
-
-    private fun pickIso() {
-        val choices = a.wifi.isoChoices
-        if (choices.isEmpty()) a.showNotice("The camera doesn't offer ISO values right now (its ISO dial may be set to a value).") else
-            a.choose("ISO", choices.map(::isoName), choices.indexOf(a.wifi.currentValue(FujiWifi.ISO) ?: -1L)) { i -> a.wifi.setIso(choices[i]) }
     }
 
     private fun pickSetting(property: Int, title: String) {
@@ -367,9 +385,10 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         status.text = when (phase) {
             is WifiPhase.Working -> phase.message
             is WifiPhase.Failed -> "Couldn't connect: ${phase.message}"
-            WifiPhase.Remote -> w.note.value ?: "Tap the picture to focus there, Shutter to shoot."
+            WifiPhase.Remote -> w.note.value ?: if (short) "" else "Tap the picture to focus there."
             else -> "Not connected."
         }
+        status.isVisible = status.text.isNotEmpty()
         status.setTextColor(if (phase is WifiPhase.Failed) Nova.AMBER else Nova.MUTED)
         val ready = phase == WifiPhase.Remote
         Kit.setEnabled(focusButton, ready)
@@ -377,18 +396,7 @@ class RemoteScreen(private val a: MainActivity) : Screen {
             t.enable(ready && w.offers(p))
             t.set(w.currentValue(p)?.let { shortLabel(p, it) } ?: "—")
         }
-        isoTile.enable(ready)
-        isoTile.set(w.currentValue(FujiWifi.ISO)?.let(::isoName)?.uppercase() ?: "—")
-        // In P and A the camera picks the shutter speed; in P and S, the aperture: say so, plainly.
-        val exposureMode = w.currentValue(FujiWifi.SHOOTING_MODE)
-        val shutterIsAuto = exposureMode == 2L || exposureMode == 3L
-        val apertureIsAuto = exposureMode == 2L || exposureMode == 4L
-        shutterDown.isGone = shutterIsAuto
-        shutterUp.isGone = shutterIsAuto
-        shutterAuto.isVisible = shutterIsAuto
-        apertureDown.isGone = apertureIsAuto
-        apertureUp.isGone = apertureIsAuto
-        apertureAuto.isVisible = apertureIsAuto
+        showValues(ready)
         // While a shot saves the camera is left alone (as XApp does): say so on the picture.
         val capturing = w.capturing.value
         saving.isVisible = capturing
@@ -399,63 +407,58 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         val r = w.readings.value
         if (r != shownReadings) {
             shownReadings = r
-            apertureValue.text = r["Aperture"] ?: "f/—"
-            shutterValue.text = r["Shutter"] ?: "—"
-            val ev = w.currentValue(FujiWifi.EXPOSURE_BIAS)?.let { it.toInt().toShort() / 1000.0 } ?: 0.0
-            evScale.set(ev)
-            val evText = "EV ${r["Exposure"] ?: "0"}"
-            evValue.text = evText
             modeValue.text = r["Mode"] ?: "—"
             shotsValue.text = r["Shots"] ?: ""
             battery.text = r["Battery"].orEmpty()
             batteryLed.isVisible = r["Battery"] != null
             topLine.text = listOfNotNull(
-                // the film simulation, white balance and ISO are on their tiles
+                // the rest stands under the picture
                 w.currentValue(FujiWifi.FOCUS_MODE)?.let { settingLabel(FujiWifi.FOCUS_MODE, it) },
             ).joinToString("   ")
         }
     }
 
+    /** The four values, and the dial on the chosen one. */
+    private fun showValues(ready: Boolean) {
+        val w = a.wifi
+        val r = w.readings.value
+        // In P and A the camera picks the shutter speed; in P and S, the aperture: say so, plainly.
+        val mode = w.currentValue(FujiWifi.SHOOTING_MODE)
+        val auto = buildSet {
+            if (mode == 2L || mode == 4L) add(Turns.APERTURE)
+            if (mode == 2L || mode == 3L) add(Turns.SHUTTER)
+        }
+        val on = picked ?: Turns.entries.first { it !in auto }
+        val iso = isoAt ?: w.isoChoices.indexOf(w.currentValue(FujiWifi.ISO) ?: -1L)
+        for (cell in cells) {
+            val text = when (cell.turns) {
+                Turns.APERTURE -> r["Aperture"] ?: "f/—"
+                Turns.SHUTTER -> r["Shutter"]
+                Turns.EXPOSURE -> r["Exposure"] ?: "0"
+                Turns.ISO -> (w.isoChoices.getOrNull(iso) ?: w.currentValue(FujiWifi.ISO))?.let(::isoName)
+            }
+            cell.show(text ?: "—", cell.turns in auto, cell.turns == on)
+        }
+        val (count, at) = when (on) {
+            Turns.APERTURE -> Stops.APERTURES to Stops.aperture(r["Aperture"])
+            Turns.SHUTTER -> Stops.SHUTTERS to Stops.shutter(r["Shutter"])
+            Turns.EXPOSURE -> Stops.EXPOSURES to Stops.exposure(r["Exposure"])
+            Turns.ISO -> w.isoChoices.size to iso.takeIf { it >= 0 }
+        }
+        dial.set(count, at ?: (count / 2), fresh = on != shownOn)
+        shownOn = on
+        dial.contentDescription = on.label
+        less.contentDescription = "Less ${on.label.lowercase()}"
+        more.contentDescription = "More ${on.label.lowercase()}"
+        val turnable = ready && on !in auto && count > 1
+        listOf(dial, less, more).forEach { Kit.setEnabled(it, turnable) }
+    }
+
     private companion object {
+        /** How long the ISO dial rests before its value is sent. */
+        const val ISO_REST_MS = 350L
         const val MARKER_DP = 44
         const val FRAME_PAD_DP = 4
-    }
-}
-
-/** The exposure scale of a camera's rear screen: −3 … +3 in thirds as ticks (whole stops taller), a mark in the accent at the value. */
-@android.annotation.SuppressLint("ViewConstructor") // made in code only
-private class EvScale(c: android.content.Context) : View(c) {
-    private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    private var ev = 0.0
-
-    fun set(value: Double) {
-        if (value != ev) {
-            ev = value
-            invalidate()
-        }
-    }
-
-    override fun onDraw(canvas: android.graphics.Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val d = resources.displayMetrics.density
-        val pad = 4 * d
-        val span = w - 2 * pad
-        val at = ((ev.coerceIn(-3.0, 3.0) + 3) / 6.0 * 18).toFloat() // in thirds from −3
-        p.strokeCap = android.graphics.Paint.Cap.BUTT
-        // A row of ticks, whole stops taller and lighter.
-        for (k in 0..18) {
-            val x = pad + span * k / 18f
-            val whole = (k - 9) % 3 == 0
-            val top = h - (if (whole) 14 else 8) * d
-            p.strokeWidth = kotlin.math.max(1f, Math.round(d).toFloat())
-            p.color = if (whole) Nova.DIM else Nova.BORDER_STRONG
-            canvas.drawLine(x, top, x, h - d, p)
-        }
-        val x = pad + span * at / 18f
-        p.strokeWidth = 2 * d
-        p.color = Nova.KEY
-        canvas.drawLine(x, d * 2, x, h - d, p)
     }
 }
 
@@ -539,14 +542,14 @@ internal fun settingLabel(property: Int, v: Long): String = when (property) {
 
 /** The short form a tile or the readout's top line shows. */
 internal fun shortLabel(property: Int, v: Long): String = when (property) {
-    FujiWifi.FILM_SIMULATION -> FILM_NAMES[v]?.substringBefore(" /")?.replace(" + ", "+")?.uppercase()
+    FujiWifi.FILM_SIMULATION -> FILM_NAMES[v]?.substringBefore(" /")?.replace(" + ", "+")?.removeSuffix(".")
     FujiWifi.WHITE_BALANCE -> when (v) {
-        2L -> "AUTO"
-        0x800DL -> "AUTO W"
-        0x800EL -> "AUTO A"
+        2L -> "Auto"
+        0x800DL -> "Auto W"
+        0x800EL -> "Auto A"
         0x800BL -> "K"
         0x800CL -> "C1"
-        else -> WB_NAMES[v]?.uppercase()
+        else -> WB_NAMES[v]
     }
     FujiWifi.FOCUS_MODE -> when (v) {
         1L -> "MF"
@@ -554,11 +557,11 @@ internal fun shortLabel(property: Int, v: Long): String = when (property) {
         0x8002L -> "AF-C"
         else -> null
     }
-    FujiWifi.FLASH -> settingLabel(property, v).uppercase()
+    FujiWifi.FLASH -> settingLabel(property, v)
     FujiWifi.SELF_TIMER -> when (v) {
-        0L -> "OFF"
-        2L -> "2 S"
-        4L -> "10 S"
+        0L -> "Off"
+        2L -> "2 s"
+        4L -> "10 s"
         else -> null
     }
     else -> null

@@ -269,3 +269,147 @@ class RoundedFrame(c: Context, private val radius: Float, ground: Int = Nova.BG)
         canvas.withClip(clip) { super.dispatchDraw(this) }
     }
 }
+
+/**
+ * A dial: a ruler that turns under a mark, a tick a step, every third (a whole stop) longer. It follows the finger sideways,
+ * ticks at each step it passes and settles on the nearest; [onTurn] gets the steps as they pass, up or down.
+ */
+@SuppressLint("ViewConstructor") // made in code only
+class Dial(c: Context, private val onTurn: (Int) -> Unit) : View(c) {
+    private val d = c.resources.displayMetrics.density
+    private val slop = android.view.ViewConfiguration.get(c).scaledTouchSlop
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var count = 0
+    /** Where the mark stands, in steps from the start. */
+    private var at = 0f
+    /** The step last told of. */
+    private var step = 0
+    private var truth = 0
+    private var moving: ValueAnimator? = null
+    private var downX = 0f
+    private var lastX = 0f
+    private var held = false
+    private val settle = Runnable { glide(truth) }
+
+    /** [count] steps, standing at [index]: at once for another dial ([fresh]), else it turns there, unless it's being turned. */
+    fun set(count: Int, index: Int, fresh: Boolean) {
+        val to = index.coerceIn(0, max(0, count - 1))
+        val same = !fresh && count == this.count
+        this.count = count
+        truth = to
+        if (!same) {
+            removeCallbacks(settle)
+            moving?.cancel()
+            held = false
+            at = to.toFloat()
+            step = to
+            invalidate()
+        } else if (!held && !waiting) glide(to)
+    }
+
+    /** Turned here a moment ago: the camera may still be on its way there. */
+    private var turnedAt = 0L
+    private val waiting get() = android.os.SystemClock.uptimeMillis() - turnedAt < PATIENCE_MS
+
+    /** A step up or down from a button beside it. */
+    fun nudge(by: Int) {
+        val to = (step + by).coerceIn(0, max(0, count - 1))
+        if (to == step) return
+        turned(to)
+        glide(to)
+        rest()
+    }
+
+    private fun turned(to: Int) {
+        val by = to - step
+        step = to
+        turnedAt = android.os.SystemClock.uptimeMillis()
+        onTurn(by)
+    }
+
+    /** Left alone, it goes back to what the camera says: it may have refused. */
+    private fun rest() {
+        removeCallbacks(settle)
+        postDelayed(settle, PATIENCE_MS)
+    }
+
+    private fun glide(to: Int) {
+        step = to
+        moving?.cancel()
+        if (at == to.toFloat()) return
+        if (!isAttachedToWindow || !ValueAnimator.areAnimatorsEnabled()) {
+            at = to.toFloat()
+            invalidate()
+            return
+        }
+        moving = ValueAnimator.ofFloat(at, to.toFloat()).apply {
+            duration = 220
+            interpolator = Theme.ease()
+            addUpdateListener { at = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility") // the buttons beside it do the same
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        if (!isEnabled || count < 2) return false
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                downX = e.x
+                lastX = e.x
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (!held) {
+                    if (kotlin.math.abs(e.x - downX) < slop) return true
+                    held = true
+                    lastX = e.x
+                    moving?.cancel()
+                    removeCallbacks(settle)
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                at = (at - (e.x - lastX) / (STEP * d)).coerceIn(0f, count - 1f)
+                lastX = e.x
+                val now = at.roundToInt()
+                if (now != step) {
+                    Nova.feel(this, Nova.SWITCH)
+                    turned(now)
+                }
+                invalidate()
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> if (held) {
+                held = false
+                glide(step)
+                rest()
+            }
+        }
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(settle)
+        moving?.cancel()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val mid = width / 2f
+        val foot = height - 4 * d
+        for (k in 0 until count) {
+            val x = mid + (k - at) * STEP * d
+            if (x < 0 || x > width) continue
+            val long = k % 3 == 0
+            // fainter toward the sides, where it turns away
+            val near = 1f - (kotlin.math.abs(x - mid) / mid).let { it * it }
+            ink.color = Scene.mix(Theme.CARD, if (long) Nova.DIM else Nova.BORDER_STRONG, near)
+            canvas.drawRect(x - 0.75f * d, foot - (if (long) 24 else 16) * d, x + 0.75f * d, foot, ink)
+        }
+        ink.color = Scene.mix(Theme.CLAY, Theme.TEXT, 0.55f)
+        canvas.drawRect(mid - 1.25f * d, 0f, mid + 1.25f * d, height.toFloat(), ink)
+    }
+
+    private companion object {
+        /** How far apart the steps are, and how far a finger goes for one. */
+        const val STEP = 10
+        const val PATIENCE_MS = 1500L
+    }
+}
