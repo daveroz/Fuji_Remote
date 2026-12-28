@@ -82,7 +82,7 @@ final class Silk {
                 + "}"
                 + "half4 main(float2 xy) {"
                 + "  float2 at = floor(xy) + .5, q = at * 390. / wide;"
-                + "  float3 c = float3(ramp.eval(float2(.5 + 255. * clamp(silk(q), 0., 1.), .5)).rgb) * (.66 + .34 * smoothstep(14., 50., q.y)) ;" // quieter behind the clock
+                + "  float3 c = float3(ramp.eval(float2(.5 + 255. * clamp(silk(q), 0., 1.), .5)).rgb) * (.48 + .52 * smoothstep(14., 50., q.y));" // quieter behind the clock
                 // the grain: strongest midway, faint in the dark
                 + "  float n = floor(grain), k = smoothstep(0., 1., grain - n);"
                 + "  float g = mix(bell(at, mod(n, 300.)), bell(at, mod(n + 1., 300.)), k) / sqrt(k * k + (1. - k) * (1. - k));"

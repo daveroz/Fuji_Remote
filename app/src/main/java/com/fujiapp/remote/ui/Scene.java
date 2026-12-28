@@ -82,7 +82,7 @@ final class Scene {
      * one for its shadow, a pale one at its brightest; structure in the greys (lines #BDB6A9, quiet labels #9C958A).
      * Until 3.0 it was Worldly's ice (#8FCBFF).
      */
-    static final int IDLE = 0xFFC18B68, IDLE_DEEP = 0xFF8E6248, IDLE_HOT = 0xFFE6C7B1;
+    static final int IDLE = 0xFFA3A98C, IDLE_DEEP = 0xFF5C6248, IDLE_HOT = 0xFFE6C7B1;
 
     /** The app's own light: its accent, on greys ({@link #IDLE}). */
     static Scene idle() {

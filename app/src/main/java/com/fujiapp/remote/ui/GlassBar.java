@@ -16,7 +16,7 @@ import android.widget.LinearLayout;
  * page, blurred; the name stays.)
  */
 final class GlassBar extends LinearLayout {
-    private static final int LINE = 0xFF26242C;
+    private static final int LINE = 0xFF2C2323;
     private static final long GLIDE = 900;
 
     private final float px;

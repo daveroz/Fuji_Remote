@@ -28,31 +28,31 @@ final class Theme {
     static final int R = 12, INSIDE = 6, CELL = 4;
 
     // the grounds, near black to ink
-    static final int BG = 0xFF040406;        // the page: a near black of the app's own
+    static final int BG = 0xFF060404;        // the page: a near black of the app's own
     /** A card: flat, no line round it. */
-    static final int CARD = 0xFF100E15;
-    static final int PRESS = 0xFF1A181F;     // a card or row while pressed
+    static final int CARD = 0xFF150D0D;
+    static final int PRESS = 0xFF201617;     // a card or row while pressed
     /** What can be tapped: a switch, a round button's disc. */
-    static final int GROUND = 0xFF15131A;
+    static final int GROUND = 0xFF1B1212;
     /** The same on a card: a button, a box to type in. */
-    static final int RAISED = 0xFF1D1B23;
+    static final int RAISED = 0xFF23191A;
     /** A button while held. */
-    static final int CHOSEN = 0xFF26242C;
+    static final int CHOSEN = 0xFF2C2323;
     /** The chosen cell of a switch, its word in ecru. */
-    static final int PICKED = 0xFF36353D;
+    static final int PICKED = 0xFF3E3334;
     /** The accent, filled: a page's leading switch, the main action, the shutter; words on it in ecru. Held, darker. */
-    static final int FILL = 0xFF6F5D44, FILL_DOWN = 0xFF4C3F2E;
-    static final int DIV = 0xFF1C1B22;       // hairlines between rows
-    static final int RING = 0xFF53515A;      // a dot that's off
+    static final int FILL = 0xFF5C6248, FILL_DOWN = 0xFF3F4431;
+    static final int DIV = 0xFF23191A;       // hairlines between rows
+    static final int RING = 0xFF5B4F50;      // a dot that's off
     // text
     static final int TEXT = 0xFFE9E0D0;      // ecru, for words and figures only: titles, values
     static final int TEXT_SOFT = 0xFFBDB6A9; // soft: details
     static final int MUTED = 0xFF9C958A;     // label: kickers, hints
     static final int DIM = 0xFF7F796F;       // tick: the quietest text, axis ticks
     /** Chosen and not chosen (the tab bar's): the accent and label. */
-    static final int ON = 0xFFB5A18A, OFF = 0xFF9C958A;
+    static final int ON = 0xFFA3A98C, OFF = 0xFF9C958A;
     // the accent and the signals: the accent for what's chosen, live or needs a look, sage for "fine"
-    static final int CLAY = 0xFFB5A18A;
+    static final int CLAY = 0xFFA3A98C;
     static final int SAGE = 0xFFAAA58C;
     /** "Needs a look": the accent, always with words. */
     static final int AMBER = CLAY;

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The dialogs' colours: ui/Theme.java's -->
-    <color name="night">#FF040406</color>
-    <color name="surface">#FF100E15</color>
-    <color name="surface_hi">#FF15131A</color>
+    <color name="night">#FF060404</color>
+    <color name="surface">#FF150D0D</color>
+    <color name="surface_hi">#FF1B1212</color>
     <color name="text">#FFE9E0D0</color>
     <color name="muted">#FF9C958A</color>
-    <color name="accent">#FFB5A18A</color>
+    <color name="accent">#FFA3A98C</color>
     <color name="ink">#FF000000</color>
 </resources>

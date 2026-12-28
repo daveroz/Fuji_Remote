@@ -14,7 +14,7 @@ from PIL import Image
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app/src/main/res/drawable-nodpi')
 K = 3                        # pixels to each of its units (a phone's px)
-HEAT = [(0, '#070609'), (.18, '#15131F'), (.34, '#38325A'), (.5, '#6E6590'), (.62, '#B5A18A'), (.75, '#F3EBDD'), (.9, '#6F5D44'), (1, '#1E1911')]
+HEAT = [(0, '#090506'), (.18, '#1D0F13'), (.34, '#5A2533'), (.5, '#8F5F66'), (.62, '#A3A98C'), (.75, '#F0EFE0'), (.9, '#5C6248'), (1, '#191B13')]
 MOMENT = 20                  # of the silk's time, in seconds: one that looks well still
 rng = np.random.default_rng(4)
 
@@ -62,7 +62,7 @@ def ground():
         d = (ry - (i + .35 * (own - .5)) * 118 - 20 * (np.sin(a) + .8 * np.sin(b))) / np.sqrt(1 + lean ** 2)
         on = .42 + .58 * (.5 + .5 * np.sin(rx * .0105 + 4 * g + 1.9 * i + t * .17))
         v = np.maximum(v, (.5 + .16 * g) * on * np.where(d > 0, np.exp(-(np.abs(d) / (30 * (.8 + .5 * own))) ** 1.7), np.exp(-(np.abs(d) / (62 * (.8 + .5 * g))) ** 1.4)))
-    save('ground.webp', ramp(.10 + .92 * v, HEAT) * (.66 + .34 * ease(y, 14, 50))[..., None])            # quieter behind the clock
+    save('ground.webp', ramp(.10 + .92 * v, HEAT) * (.48 + .52 * ease(y, 14, 50))[..., None])            # quieter behind the clock
 
 
 
