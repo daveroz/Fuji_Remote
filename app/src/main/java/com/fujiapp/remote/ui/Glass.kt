@@ -1,5 +1,6 @@
 package com.fujiapp.remote.ui
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
@@ -11,11 +12,10 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.core.graphics.withClip
-import kotlin.math.cos
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** A status dot: a small square of its colour, filling its bounds, 8 dp ([Nova.led]). */
 class LedDrawable(var color: Int) : Drawable() {
@@ -63,50 +63,98 @@ class ShutterDrawable(context: Context, private val pressed: Boolean = false) : 
 }
 
 /**
- * A ring of ticks, like a gauge on the driver display: [COUNT] ticks over 270°, lit in stone up to [fraction], the last
- * lit one in the accent; the rest near the ground. Square ends, no glow.
+ * Nova's scale: how much of a limit is used. A ruler across the card, a tick for every 2%, longer at every 10%; the ones used
+ * are lit in the accent, brightest where the scale starts, and a thin light line marks the value. Under it, where it starts,
+ * its middle and its end. The line slides to its place as the chart comes in, landing with the page.
  */
-@SuppressLint("ViewConstructor") // made in code only
-class LedRing(c: Context) : View(c) {
+class Scale(private val c: Context) : View(c) {
     private val d = c.resources.displayMetrics.density
-    private val lamp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.BUTT
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Nova.medium(c)
+        textSize = Nova.px(c, Nova.LABEL)
+        color = Nova.MUTED
+    }
+    private var share = 0f
+    private var limit = 0L
+    private var grown = 1f
+    private var coming: ValueAnimator? = null
+
+    fun set(value: Long, limit: Long) {
+        this.limit = limit
+        share = (value.toFloat() / limit).coerceIn(0f, 1f)
+        contentDescription = "${(share * 100).roundToInt()}% of ${count(limit)}"
+        if (isAttachedToWindow) come() else invalidate()
     }
 
-    var fraction: Float? = null
-        set(value) {
-            field = value
+    private fun come() {
+        coming?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            grown = 1f
             invalidate()
+            return
         }
-
-    init {
-        lamp.strokeWidth = 2.4f * d
+        grown = 0f
+        coming = ValueAnimator.ofFloat(0f, 1f).apply {
+            startDelay = 380
+            duration = 820
+            interpolator = Theme.ease()
+            addUpdateListener { grown = it.animatedValue as Float; invalidate() }
+            start()
+        }
     }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        come()
+    }
+
+    override fun onDetachedFromWindow() {
+        coming?.cancel()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), Nova.dpi(c, HEIGHT))
 
     override fun onDraw(canvas: Canvas) {
-        val cx = width / 2f
-        val cy = height / 2f
-        val outer = min(cx, cy)
-        val inner = outer - 14 * d
-        val lit = ((fraction ?: 0f).coerceIn(0f, 1f) * COUNT).roundToInt()
-        for (k in 0 until COUNT) {
-            val a = Math.toRadians(-225.0 + k * 270.0 / (COUNT - 1))
-            val x1 = cx + inner * cos(a).toFloat()
-            val y1 = cy + inner * sin(a).toFloat()
-            val x2 = cx + outer * cos(a).toFloat()
-            val y2 = cy + outer * sin(a).toFloat()
-            lamp.color = when {
-                k == lit - 1 -> Nova.KEY
-                k < lit -> Nova.STONE
-                else -> Nova.BORDER_SOFT
-            }
-            canvas.drawLine(x1, y1, x2, y2, lamp)
+        if (limit <= 0) return
+        val line = 2.5f * d
+        val from = line / 2
+        val span = width - line
+        val foot = (OVER + TICK) * d
+        val at = share * grown
+        for (k in 0..STEPS) {
+            val part = k / STEPS.toFloat()
+            val long = k % 5 == 0
+            ink.color = if (part <= at + 1e-4f) Scene.mix(LIT, SPENT, part * 0.77f) else if (long) Nova.BORDER_STRONG else Nova.PICKED
+            val x = from + span * part
+            canvas.drawRect(x - 0.75f * d, foot - (if (long) TICK else SHORT) * d, x + 0.75f * d, foot, ink)
         }
+        val x = from + span * at
+        ink.color = MARK
+        canvas.drawRect(x - line / 2, 0f, x + line / 2, foot + OVER * d, ink)
+
+        val base = height - words.fontMetrics.descent
+        words.textAlign = Paint.Align.LEFT
+        canvas.drawText("0", 0f, base, words)
+        words.textAlign = Paint.Align.CENTER
+        canvas.drawText(count(limit / 2), width / 2f, base, words)
+        words.textAlign = Paint.Align.RIGHT
+        canvas.drawText(count(limit), width.toFloat(), base, words)
     }
 
+    private fun count(n: Long) = String.format(Locale.getDefault(), "%,d", n)
+
     private companion object {
-        const val COUNT = 60
+        const val STEPS = 50
+        const val TICK = 24
+        const val SHORT = 16
+        /** How far the value's line reaches over the ticks, and under them. */
+        const val OVER = 4
+        const val HEIGHT = 54
+        val LIT = Scene.mix(Theme.CLAY, Theme.FILL, 0.3f)
+        val SPENT = Scene.mix(Theme.FILL, Theme.CARD, 0.55f)
+        val MARK = Scene.mix(Theme.CLAY, Theme.TEXT, 0.55f)
     }
 }
 

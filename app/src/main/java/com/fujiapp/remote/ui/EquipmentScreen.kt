@@ -12,18 +12,16 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The camera's shutter count and every usage counter it keeps: the shutter's actuations as a ring of ticks lit up to the share
- * of its rated life.
+ * The camera's shutter count and every usage counter it keeps: the shutter's actuations on a scale up to its rated life.
  */
 class EquipmentScreen(private val a: MainActivity) : Screen {
     private val c = a
-    private val ring = LedRing(c)
+    private val scale = Scale(c)
     private val actuations = Kit.figure(c, "—").apply {
-        gravity = Gravity.CENTER
         maxLines = 1
         Nova.autoSize(this, 20f, Nova.TOTAL)
     }
-    private val lifeText = Kit.text(c, "", Nova.NOTE, Nova.MUTED).apply { gravity = Gravity.CENTER }
+    private val lifeText = Kit.text(c, "", Nova.NOTE, Nova.MUTED)
     private val figures = FrameLayout(c)
     private val status = Kit.note(c)
     private val progress = Kit.progress(c)
@@ -31,16 +29,14 @@ class EquipmentScreen(private val a: MainActivity) : Screen {
     private val sections = Kit.column(c)
 
     override val seam: View = Kit.card(c).apply {
-        addView(FrameLayout(c).apply {
-            addView(ring, FrameLayout.LayoutParams(Nova.dpi(c, RING_DP), Nova.dpi(c, RING_DP), Gravity.CENTER))
-            addView(Kit.column(c).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                addView(Kit.label(c, "Actuations").apply { gravity = Gravity.CENTER })
-                addView(actuations, LinearLayout.LayoutParams(Nova.dpi(c, RING_DP - 64), Nova.dpi(c, 36)).apply { topMargin = Nova.dpi(c, 4) })
-                addView(lifeText, Kit.lp(top = Nova.dpi(c, 4)))
-            }, FrameLayout.LayoutParams(Kit.WRAP, Kit.WRAP, Gravity.CENTER))
-        }, Kit.lp(h = Nova.dpi(c, RING_DP - 24))) // the ring is open at its foot
-        addView(figures)
+        addView(Kit.label(c, "Actuations"))
+        addView(Kit.row(c).apply {
+            gravity = Gravity.BOTTOM
+            addView(actuations, Kit.lp(0, h = Nova.dpi(c, 36), weight = 1f))
+            addView(lifeText, Kit.lp(Kit.WRAP, bottom = Nova.dpi(c, 4)))
+        }, Kit.lp(top = Nova.dpi(c, 8)))
+        addView(scale, Kit.lp(top = Nova.dpi(c, 16)))
+        addView(figures, Kit.lp(top = Nova.dpi(c, 16)))
         addView(status, Kit.lp(top = Nova.dpi(c, 12)))
         addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
         addView(read, Kit.lp(top = Nova.dpi(c, 16)))
@@ -81,7 +77,7 @@ class EquipmentScreen(private val a: MainActivity) : Screen {
     /** The counters on screen, so they're only rebuilt when a new reading arrives. */
     private var shownVitals: CameraVitals? = null
 
-    /** Shutter actuations against the rated life: the ring lit to the share used, the numbers inside. */
+    /** Shutter actuations against the rated life: the count, the share used, and both on the scale. */
     private fun showLife(v: CameraVitals?, readAt: String?) {
         val used = v?.mechanicalShutter
         val limit = v?.shutterLimit?.takeIf { it > 0 }
@@ -90,16 +86,17 @@ class EquipmentScreen(private val a: MainActivity) : Screen {
         if (v != null) figures.addView(
             Layouts.figures(c, listOfNotNull("Shots taken" to (v.totalShots?.let { String.format(Locale.getDefault(), "%,d", it) } ?: "—"), readAt?.let { "Read at" to it })),
         )
-        ring.fraction = if (used != null && limit != null) used.toFloat() / limit else null
+        figures.visibility = if (v != null) View.VISIBLE else View.GONE
+        scale.visibility = if (used != null && limit != null) View.VISIBLE else View.GONE
+        if (used != null && limit != null) scale.set(used, limit)
         lifeText.text = when {
-            limit != null -> String.format(Locale.getDefault(), "%d%% of %,d", v.shutterLifeUsedPercent ?: 0, limit)
+            limit != null -> "${v.shutterLifeUsedPercent ?: 0}% of its rated life"
             used != null -> "Rated life unknown"
             else -> ""
         }
     }
 
     private companion object {
-        const val RING_DP = 200
         /** What the first card says, so the sections don't again. */
         val SAID = setOf("Total shots", "Shutter actuations", "Rated shutter life")
     }

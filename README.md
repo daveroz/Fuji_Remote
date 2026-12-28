@@ -178,7 +178,7 @@ My recipes, on and off) is one track with the chosen piece lighter; tap a word o
 you type. Something that can't be used is dimmed.
 
 **Sizes** are Nova's: 34 for a page's number, 22, 16 for names, 14 for notes, 12 for labels. Equipment shows the shutter's
-actuations as a **ring of 60 ticks** lit to the share of its rated life, and the remote's exposure scale is a row of ticks.
+actuations on a **scale** up to its rated life, a tick for every 2%, lit to the share used, and the remote's exposure scale is a row of ticks.
 **Haptics**: buttons, rows and tabs tick, following the phone's own touch-feedback setting.
 
 ### Look

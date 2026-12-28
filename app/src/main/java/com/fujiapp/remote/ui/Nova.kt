@@ -46,8 +46,6 @@ object Nova {
     // signals, always with words: the accent "needs a look", sage "fine"
     const val AMBER = Theme.AMBER
     const val GREEN = Theme.GREEN
-    /** The parts of a figure: a ring's lit ticks. */
-    const val STONE = 0xFFBCB7AC.toInt()
 
     const val TOTAL = 34f
     const val SUB = 22f
