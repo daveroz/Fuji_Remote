@@ -69,8 +69,8 @@ class LibraryScreen(private val a: MainActivity) : Screen {
         val open = item.id in expanded
         if (item.palette.isNotEmpty()) addView(Kit.palette(c, item.palette), Kit.lp(bottom = Nova.dpi(c, 12)))
         addView(Kit.text(c, item.title, Nova.NAME))
-        addView(Kit.text(c, listOf(item.recipe.filmSim.label, item.recipe.dynamicRange.label).joinToString(" · "), Nova.NOTE, Nova.KEY), Kit.lp(top = Nova.dpi(c, 2)))
-        if (item.look.isNotBlank()) addView(Kit.note(c, item.look, Nova.TEXT_SOFT), Kit.lp(top = Nova.dpi(c, 8)))
+        addView(Tags(c, listOf(item.recipe.filmSim.label, item.recipe.dynamicRange.label)), Kit.lp(top = Nova.dpi(c, 8)))
+        if (item.look.isNotBlank()) addView(Kit.note(c, item.look, Nova.TEXT_SOFT), Kit.lp(top = Nova.dpi(c, 12)))
         if (open) {
             addView(Kit.hairline(c), Kit.lp(top = Nova.dpi(c, 12)))
             // the film simulation and the range are said above

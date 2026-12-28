@@ -614,48 +614,73 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val l
     }
 }
 
-/** Children laid out left to right, wrapping onto new lines: chips that all stay in view. */
+/**
+ * Tags: a few facts as one shape, Nova's group (Koma's tags). Plain words, never bold, 4 dp apart in rows that fill the
+ * width; the shape's own four corners are rounder than the ones inside it.
+ */
 @SuppressLint("ViewConstructor") // made in code only
-class FlowLayout(c: Context, private val gapX: Int, private val gapY: Int) : ViewGroup(c) {
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val maxWidth = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
-        var x = 0
-        var y = 0
-        var lineHeight = 0
-        var widest = 0
-        for (i in 0 until childCount) {
-            val child = getChildAt(i)
-            if (child.isGone) continue
-            measureChild(child, MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-            if (x > 0 && x + child.measuredWidth > maxWidth) {
-                x = 0
-                y += lineHeight + gapY
-                lineHeight = 0
-            }
-            x += child.measuredWidth + gapX
-            widest = maxOf(widest, x - gapX)
-            lineHeight = maxOf(lineHeight, child.measuredHeight)
+class Tags(c: Context, words: List<String>) : ViewGroup(c) {
+    private val gap = Nova.dpi(c, 4)
+    private val high = Nova.dpi(c, 28)
+    /** The tags in rows, each with the width it's given. */
+    private var rows: List<List<Pair<View, Int>>> = emptyList()
+
+    init {
+        for (w in words) {
+            addView(Kit.text(c, w, Nova.LABEL, Nova.TEXT_SOFT).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(Nova.dpi(c, 10), 0, Nova.dpi(c, 10), 0)
+            })
         }
-        val width = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) widest else maxWidth
-        setMeasuredDimension(width + paddingLeft + paddingRight, resolveSize(y + lineHeight + paddingTop + paddingBottom, heightMeasureSpec))
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val tall = MeasureSpec.makeMeasureSpec(high, MeasureSpec.EXACTLY)
+        val made = mutableListOf<MutableList<View>>()
+        var x = 0
+        for (i in 0 until childCount) {
+            val tag = getChildAt(i)
+            tag.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), tall)
+            if (made.isEmpty() || x + tag.measuredWidth > width) {
+                made.add(mutableListOf())
+                x = 0
+            }
+            made.last().add(tag)
+            x += tag.measuredWidth + gap
+        }
+        rows = made.map { row ->
+            // the room left, shared out; the last takes what doesn't divide
+            val spare = width - gap * (row.size - 1) - row.sumOf { it.measuredWidth }
+            row.mapIndexed { i, tag ->
+                val wide = tag.measuredWidth + spare / row.size + if (i == row.lastIndex) spare % row.size else 0
+                tag.measure(MeasureSpec.makeMeasureSpec(wide, MeasureSpec.EXACTLY), tall)
+                tag to wide
+            }
+        }
+        setMeasuredDimension(width, maxOf(0, rows.size * (high + gap) - gap))
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val maxWidth = r - l - paddingLeft - paddingRight
-        var x = 0
-        var y = 0
-        var lineHeight = 0
-        for (i in 0 until childCount) {
-            val child = getChildAt(i)
-            if (child.isGone) continue
-            if (x > 0 && x + child.measuredWidth > maxWidth) {
-                x = 0
-                y += lineHeight + gapY
-                lineHeight = 0
+        val out = Nova.dp(context, Nova.INSIDE.toFloat())
+        rows.forEachIndexed { k, row ->
+            var x = 0
+            val y = k * (high + gap)
+            row.forEachIndexed { i, (tag, wide) ->
+                tag.layout(x, y, x + wide, y + high)
+                x += wide + gap
+                fun corner(outer: Boolean) = if (outer) out else out / 2
+                val tl = corner(k == 0 && i == 0)
+                val tr = corner(k == 0 && i == row.lastIndex)
+                val br = corner(k == rows.lastIndex && i == row.lastIndex)
+                val bl = corner(k == rows.lastIndex && i == 0)
+                tag.background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Nova.RAISED)
+                    cornerRadii = floatArrayOf(tl, tl, tr, tr, br, br, bl, bl)
+                }
             }
-            child.layout(paddingLeft + x, paddingTop + y, paddingLeft + x + child.measuredWidth, paddingTop + y + child.measuredHeight)
-            x += child.measuredWidth + gapX
-            lineHeight = maxOf(lineHeight, child.measuredHeight)
         }
     }
 }

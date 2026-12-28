@@ -64,6 +64,13 @@ object Vectorscope {
     /** The skin-tone line, in degrees counter-clockwise from +Cb (about 123°, between red and yellow). */
     const val SKIN_LINE_DEG = 123.0
 
+    // Its colours: the app's black, its quiet lines and its accent
+    private const val GROUND = 0x0B0707
+    private const val LINES = 0x3C3132
+    private const val SKIN = 0xFFA3A98C.toInt()
+    private const val TARGETS = 0xFF8A8078.toInt()
+    private const val DOT = 2
+
     fun render(src: IntArray, size: Int, out: IntArray) {
         val sum = FloatArray(size * size * 3)
         val count = FloatArray(size * size)
@@ -80,7 +87,7 @@ object Vectorscope {
             val x = (c + cb * scale).toInt()
             val y = (c - cr * scale).toInt()
             // A small dot per sample, so a flat patch (one color) still reads as a point.
-            for (oy in -1..1) for (ox in -1..1) {
+            for (oy in -DOT..DOT) for (ox in -DOT..DOT) {
                 val xx = x + ox
                 val yy = y + oy
                 if (xx in 0 until size && yy in 0 until size) {
@@ -100,13 +107,13 @@ object Vectorscope {
             val dx = x - c
             val dy = y - c
             val d = kotlin.math.sqrt(dx * dx + dy * dy)
-            var a = if (d <= c) 0xE6 else 0x00
-            var rr = 6; var gg = 8; var bb = 12
+            var a = 0xFF
+            var rr = GROUND shr 16; var gg = (GROUND shr 8) and 0xFF; var bb = GROUND and 0xFF
             if (d <= c) {
                 // graticule: outer ring, inner ring, crosshair
                 if (kotlin.math.abs(d - c * 0.98f) < 1f || kotlin.math.abs(d - c * 0.5f) < 0.6f ||
                     (kotlin.math.abs(dx) < 0.6f || kotlin.math.abs(dy) < 0.6f)
-                ) { rr = 40; gg = 50; bb = 64 }
+                ) { rr = LINES shr 16; gg = (LINES shr 8) and 0xFF; bb = LINES and 0xFF }
                 val n = count[k]
                 if (n > 0f) {
                     val t = (kotlin.math.ln(1f + n) / logPeak).coerceIn(0.6f, 1f)
@@ -117,15 +124,15 @@ object Vectorscope {
             } else a = 0
             out[k] = (a shl 24) or (rr shl 16) or (gg shl 8) or bb
         }
-        // the skin-tone line, in the key light
+        // the skin-tone line, in the accent
         val rad = Math.toRadians(SKIN_LINE_DEG)
         val steps = size
         for (s in 0 until steps) {
             val t = s.toFloat() / steps * c * 0.97f
-            if ((s / 3) % 2 == 1) continue // dashed
+            if ((s / 7) % 2 == 1) continue // dashed
             val x = (c + t * kotlin.math.cos(rad)).toInt()
             val y = (c - t * kotlin.math.sin(rad)).toInt()
-            if (x in 0 until size && y in 0 until size) out[y * size + x] = 0xFFEB9438.toInt()
+            for (oy in 0..1) for (ox in 0..1) if (x + ox in 0 until size && y + oy in 0 until size) out[(y + oy) * size + x + ox] = SKIN
         }
         // 75% targets: R, Mg, B, Cy, G, Yl
         for (rgb in intArrayOf(0xBF0000, 0xBF00BF, 0x0000BF, 0x00BFBF, 0x00BF00, 0xBFBF00)) {
@@ -143,6 +150,6 @@ object Vectorscope {
     }
 
     private fun plot(out: IntArray, size: Int, x: Int, y: Int) {
-        if (x in 0 until size && y in 0 until size) out[y * size + x] = 0xFF8FA0B3.toInt()
+        if (x in 0 until size && y in 0 until size) out[y * size + x] = TARGETS
     }
 }

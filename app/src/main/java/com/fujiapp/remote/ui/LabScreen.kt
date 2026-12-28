@@ -57,7 +57,6 @@ class LabScreen(private val a: MainActivity) : Screen {
     private var showingOriginal = false
     /** The camera's own rendering of the recipe on a RAW, while it's showing. */
     private var developed: Bitmap? = null
-    private var showScope = true
     private var renderJob: Job? = null
     private var updating = false
     /** The vectorscope of [developed]. */
@@ -174,22 +173,21 @@ class LabScreen(private val a: MainActivity) : Screen {
     )
     private val controls = FrameLayout(c)
     private val tabs = Kit.Segmented(c, listOf("Film", "Color", "Light", "Tone", "Detail")) { showGroup(it) }
-    /** Shows or hides the vectorscope on the picture. */
-    private val scopeToggle = Kit.text(c, "Scope", Nova.NOTE, Nova.TEXT, medium = true).apply {
-        gravity = Gravity.CENTER
-        setPadding(Nova.dpi(c, 12), 0, Nova.dpi(c, 12), 0)
-        isClickable = true
-        setOnClickListener {
-            Nova.feel(it, Nova.SWITCH)
-            toggleScope()
-        }
-    }
-
     /** The preview's box: the picture sits inside it with an even margin and matching corners. */
     private val frame = FrameLayout(c).apply {
         addView(image, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
-        val m = Nova.dpi(c, 8)
-        addView(scope, FrameLayout.LayoutParams(Nova.dpi(c, 104), Nova.dpi(c, 104), Gravity.TOP or Gravity.END).apply { setMargins(m, m, m, m) })
+    }
+
+    /** What to try the recipe on or start from: a round button and its word. */
+    private fun source(title: String, icon: LineIcon.Kind, onClick: () -> Unit): View = Kit.column(c).apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        val disc = Kit.iconButton(c, icon, title, onClick = onClick)
+        addView(disc)
+        addView(Kit.text(c, title, Nova.LABEL, Nova.MUTED, medium = true).apply {
+            gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO // the button says it
+            setOnClickListener { disc.performClick() }
+        }, Kit.lp(Kit.WRAP, top = Nova.dpi(c, 4)))
     }
 
     /** Where the switch between the three sections stands. */
@@ -200,24 +198,42 @@ class LabScreen(private val a: MainActivity) : Screen {
         // Nothing scrolls but the controls: its foot just clears the tab bar.
         Kit.clear(c, this, 12)
         addView(above)
-        // The picture, and what to try the recipe on or start from.
+        // The picture, whole; under it where its colours land, and what to try the recipe on or start from.
         addView(Kit.column(c).apply {
             background = Nova.card(c)
             val pad = Nova.dpi(c, FRAME_PAD_DP)
             setPadding(pad, pad, pad, pad)
-            addView(frame, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, if (short) FRAME_SHORT_DP else FRAME_DP)))
+            // a short phone has room for the scope beside the picture instead, so the settings keep theirs
+            if (short) {
+                addView(Kit.row(c).apply {
+                    addView(frame, LinearLayout.LayoutParams(0, Nova.dpi(c, FRAME_SHORT_DP), 1f))
+                    addView(scope, LinearLayout.LayoutParams(Nova.dpi(c, SCOPE_SHORT_DP), Nova.dpi(c, SCOPE_SHORT_DP)).apply { marginStart = Nova.dpi(c, 4); marginEnd = Nova.dpi(c, 4) })
+                })
+            } else {
+                addView(frame, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, FRAME_DP)))
+            }
             addView(Kit.row(c).apply {
-                addView(status, Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 12) })
-                addView(scopeToggle, Kit.lp(Kit.WRAP, h = Nova.dpi(c, 36)))
-            })
-            addView(Kit.row(c).apply {
-                addView(Kit.button(c, "Picture", Kit.Style.QUIET, LineIcon.Kind.PHOTOS) {
-                    a.choose("Picture", listOf("Color chart with skin tones", "A photo from the phone"), -1) { i ->
-                        if (i == 0) useSample() else a.pickLabPhoto()
-                    }
-                }, Kit.lp(0, weight = 1f))
-                addView(Kit.button(c, "Library", Kit.Style.QUIET, LineIcon.Kind.LIBRARY) { a.recipeFlow.chooseStart() }, Kit.lp(0, weight = 1f))
-                addView(Kit.button(c, "Camera", Kit.Style.QUIET, LineIcon.Kind.SHOTS) { a.recipeFlow.develop(recipe) }, Kit.lp(0, weight = 1f))
+                val top = Nova.dpi(c, if (short) 8 else 12)
+                setPadding(Nova.dpi(c, 12), top, Nova.dpi(c, 12), Nova.dpi(c, if (short) 4 else 8))
+                if (!short) addView(scope, LinearLayout.LayoutParams(Nova.dpi(c, SCOPE_DP), Nova.dpi(c, SCOPE_DP)).apply { marginEnd = Nova.dpi(c, 20) })
+                if (short) {
+                    status.maxLines = 3
+                    addView(status, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 8) })
+                }
+                addView(Kit.column(c).apply {
+                    if (!short) addView(status)
+                    addView(Kit.row(c).apply {
+                        addView(source("Picture", LineIcon.Kind.PHOTOS) {
+                            a.choose("Picture", listOf("Color chart with skin tones", "A photo from the phone"), -1) { i ->
+                                if (i == 0) useSample() else a.pickLabPhoto()
+                            }
+                        })
+                        addView(View(c), Kit.lp(0, h = 1, weight = 1f))
+                        addView(source("Library", LineIcon.Kind.LIBRARY) { a.recipeFlow.chooseStart() })
+                        addView(View(c), Kit.lp(0, h = 1, weight = 1f))
+                        addView(source("Camera", LineIcon.Kind.SHOTS) { a.recipeFlow.develop(recipe) })
+                    }, Kit.lp(top = if (short) 0 else Nova.dpi(c, 4)))
+                }, Kit.lp(0, weight = if (short) 1.6f else 1f))
             })
         }, Kit.lp(top = Nova.dpi(c, 12)))
         addView(tabs.view, Kit.lp(top = Nova.dpi(c, 12)))
@@ -290,8 +306,8 @@ class LabScreen(private val a: MainActivity) : Screen {
     }
 
     private fun idleStatus(): String = when {
-        developed != null -> "Developed by the camera · hold for the original"
-        asShot -> "Phone preview on the RAW's JPEG · hold for the original"
+        developed != null -> "By the camera · hold to compare"
+        asShot -> "Phone preview · hold to compare"
         else -> "Hold to compare"
     }
 
@@ -328,22 +344,6 @@ class LabScreen(private val a: MainActivity) : Screen {
         controls.removeAllViews()
         (groups[i].parent as? FrameLayout)?.removeView(groups[i])
         controls.addView(groups[i], FrameLayout.LayoutParams(Kit.MATCH, Kit.WRAP))
-    }
-
-    private fun toggleScope() {
-        showScope = !showScope
-        scopeToggle.setTextColor(if (showScope) Nova.TEXT else Nova.OFF)
-        scope.visibility = if (showScope) View.VISIBLE else View.GONE
-        if (!showScope) return
-        val px = developedScope
-        val target = scopeBitmap
-        if (developed != null && px != null && target != null) {
-            target.setPixels(px, 0, SCOPE, 0, 0, SCOPE, SCOPE)
-            scope.setImageBitmap(target)
-            scope.invalidate()
-        } else {
-            requestRender(immediate = true)
-        }
     }
 
     private fun labelled(title: String, content: View): View = Kit.column(c).apply {
@@ -400,7 +400,7 @@ class LabScreen(private val a: MainActivity) : Screen {
             }
             fitFrame(bmp.width, bmp.height)
             val target = scopeBitmap
-            if (scopePixels != null && target != null && showScope) {
+            if (scopePixels != null && target != null) {
                 target.setPixels(scopePixels, 0, SCOPE, 0, 0, SCOPE, SCOPE)
                 scope.setImageBitmap(target)
             }
@@ -509,19 +509,18 @@ class LabScreen(private val a: MainActivity) : Screen {
         val target = rendered ?: return
         val scopeTarget = scopeBitmap
         val r = recipe
-        val withScope = showScope
         renderJob?.cancel()
         renderJob = a.lifecycleScope.launch {
             if (!immediate) delay(RENDER_DEBOUNCE_MS)
             val (out, scopePixels) = withContext(Dispatchers.Default) {
                 val px = IntArray(src.pixels.size).also { RecipePreview.render(src, r, it) }
-                px to if (withScope) IntArray(SCOPE * SCOPE).also { Vectorscope.render(px, SCOPE, it) } else null
+                px to IntArray(SCOPE * SCOPE).also { Vectorscope.render(px, SCOPE, it) }
             }
             target.setPixels(out, 0, src.width, 0, 0, src.width, src.height)
             if (!showingOriginal && developed == null) image.setImageBitmap(target)
             image.invalidate()
             // While the camera's picture shows, the scope stays on it.
-            if (scopePixels != null && scopeTarget != null && developed == null) {
+            if (scopeTarget != null && developed == null) {
                 scopeTarget.setPixels(scopePixels, 0, SCOPE, 0, 0, SCOPE, SCOPE)
                 scope.setImageBitmap(scopeTarget)
                 scope.invalidate()
@@ -538,13 +537,15 @@ class LabScreen(private val a: MainActivity) : Screen {
         private const val THUMB_DEBOUNCE_MS = 250L
         /** How long the controls must rest before the camera develops again. */
         private const val AUTO_DEVELOP_MS = 600L
-        // The preview's height, fitted to the picture within these: shorter than before, so the
-        // settings under it have room without scrolling.
-        private const val FRAME_DP = 190
+        /** The vectorscope beside the buttons. */
+        private const val SCOPE_DP = 84
+        private const val SCOPE_SHORT_DP = 100
+        // The preview's height, fitted to the picture within these: a 3:2 picture fills the card's width.
+        private const val FRAME_DP = 225
         /** On a short phone, so the controls keep their room. */
         private const val FRAME_SHORT_DP = 116
         private const val FRAME_MIN_DP = 150
-        private const val FRAME_MAX_DP = 200
+        private const val FRAME_MAX_DP = 226
         private const val FRAME_PAD_DP = 4
         /** Film simulations in the camera's menu order, with short names for the chips. */
         private val SIMS = listOf(
