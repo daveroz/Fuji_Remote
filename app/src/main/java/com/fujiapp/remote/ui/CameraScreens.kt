@@ -30,6 +30,7 @@ class ConnectScreen(private val a: MainActivity) : Screen {
     private val nothing = Kit.note(c, "No camera found. Is it in PAIRING REGISTRATION, or just switched on?")
 
     override val seam: View = Kit.card(c).apply {
+        clipChildren = false
         addView(head.view)
         addView(status, Kit.lp(top = Nova.dpi(c, 8)))
         addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
@@ -60,7 +61,10 @@ class ConnectScreen(private val a: MainActivity) : Screen {
     fun render(state: ConnState) {
         val busy = state is ConnState.Connecting || (state is ConnState.Scanning && state.active)
         progress.visibility = if (busy) View.VISIBLE else View.GONE
-        head.set(state, "No camera")
+        val known = if (a.hasConnectPermission()) a.session.pairedCameras() else emptyList()
+        // one X100VI and nothing else paired: the page is that camera's, connected or not
+        val mine = runCatching { known.singleOrNull()?.name }.getOrNull()
+        head.set(state, if (CameraHead.pictured(mine)) CameraHead.X100VI else "No camera")
         status.text = when (state) {
             is ConnState.Idle -> null // said above
             is ConnState.Scanning -> if (state.active) "Searching for Fujifilm cameras…" else "Search finished. Tap a camera or search again."
@@ -78,7 +82,7 @@ class ConnectScreen(private val a: MainActivity) : Screen {
         }
 
         val showLists = state !is ConnState.Connecting && state !is ConnState.Connected
-        val pairedDevices = if (showLists && a.hasConnectPermission()) a.session.pairedCameras() else emptyList()
+        val pairedDevices = if (showLists) known else emptyList()
         pairedTitle.visibility = if (pairedDevices.isEmpty()) View.GONE else View.VISIBLE
         paired.removeAllViews()
         paired.visibility = pairedTitle.visibility
@@ -131,14 +135,29 @@ class CameraHead(private val c: MainActivity) {
     private val link = Kit.label(c, "Offline")
     private val end = Kit.text(c, "", Nova.NOTE, Nova.TEXT_SOFT)
     private val name = Kit.figure(c, "").apply { maxLines = 1; Nova.autoSize(this, 20f, Nova.TOTAL) }
+    private val body = android.widget.ImageView(c).apply {
+        setImageResource(com.fujiapp.remote.R.drawable.x100vi)
+        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        visibility = View.GONE
+    }
 
-    val view: View = Kit.column(c).apply {
-        addView(Kit.row(c).apply {
-            addView(dot)
-            addView(link, Kit.lp(0, weight = 1f))
-            addView(end, Kit.lp(Kit.WRAP))
+    val view: View = Kit.row(c).apply {
+        clipChildren = false // the picture's foot stands under the row; the card it's in lets it too
+        addView(Kit.column(c).apply {
+            addView(Kit.row(c).apply {
+                addView(dot)
+                addView(link, Kit.lp(0, weight = 1f))
+                addView(end, Kit.lp(Kit.WRAP))
+            })
+            addView(name, Kit.lp(h = Nova.dpi(c, 36), top = Nova.dpi(c, 8)))
+        }, Kit.lp(0, weight = 1f))
+        // a little higher than the two lines beside it: it may use some of the card's own room, and the card stays as low
+        val small = c.resources.configuration.screenWidthDp < 360
+        addView(body, LinearLayout.LayoutParams(Nova.dpi(c, if (small) 116 else 144), Nova.dpi(c, if (small) 64 else 80)).apply {
+            marginStart = Nova.dpi(c, 12)
+            topMargin = -Nova.dpi(c, 8)
+            bottomMargin = -Nova.dpi(c, if (small) 4 else 12)
         })
-        addView(name, Kit.lp(h = Nova.dpi(c, 36), top = Nova.dpi(c, 8)))
     }
 
     /** The dot: sage when connected, the accent while something's under way or needs a look. */
@@ -152,8 +171,17 @@ class CameraHead(private val c: MainActivity) {
         }
         dot.background = Nova.led(colour)
         link.text = words
-        end.text = detail
+        val pictured = pictured(called)
+        body.visibility = if (pictured) View.VISIBLE else View.GONE
+        end.text = if (pictured) "" else detail
         name.text = called
+    }
+
+    companion object {
+        const val X100VI = "X100VI"
+
+        /** Whether there's a picture of this camera, by its model or its name. */
+        fun pictured(called: String?) = called?.contains(X100VI, ignoreCase = true) == true
     }
 }
 
@@ -178,6 +206,7 @@ class StatusScreen(private val a: MainActivity) : Screen {
 
     /** The camera: its name, and what's looked at most. */
     override val seam: View = Kit.card(c).apply {
+        clipChildren = false
         addView(head.view)
         addView(strip, Kit.lp(top = Nova.dpi(c, 16)))
     }
@@ -217,7 +246,8 @@ class StatusScreen(private val a: MainActivity) : Screen {
             null -> "—"
         }
         val wifi = FujiProtocol.apState(s[FujiGatt.AP_STATE])
-        head.set(state, state.info.model ?: state.info.displayName, state.info.firmware?.let { "Firmware $it" }.orEmpty())
+        val called = state.info.model ?: state.info.displayName
+        head.set(state, called, state.info.firmware?.let { "Firmware $it" }.orEmpty())
         strip.removeAllViews()
         strip.addView(
             Layouts.figures(
@@ -232,7 +262,7 @@ class StatusScreen(private val a: MainActivity) : Screen {
         release.visibility = if (state.hasShutter) View.VISIBLE else View.GONE
         sections.removeAllViews()
         // Not what the card above already says, nor the camera's settings, which are in the Settings tab.
-        val said = mapOf("Model" to state.info.model, "Firmware" to state.info.firmware, "Power" to power, "Wi-Fi" to wifi?.substringBefore(','))
+        val said = mapOf("Model" to state.info.model, "Firmware" to state.info.firmware.takeUnless { CameraHead.pictured(called) }, "Power" to power, "Wi-Fi" to wifi?.substringBefore(','))
         s.sections().map { it.copy(rows = it.rows.filter { r -> r.label !in SETTINGS && said[r.label] != r.value }) }
             .filter { it.rows.isNotEmpty() }
             .forEach { sections.addView(Kit.sectionPanel(c, it)) }
