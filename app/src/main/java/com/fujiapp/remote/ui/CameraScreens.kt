@@ -30,7 +30,6 @@ class ConnectScreen(private val a: MainActivity) : Screen {
     private val nothing = Kit.note(c, "No camera found. Is it in PAIRING REGISTRATION, or just switched on?")
 
     override val seam: View = Kit.card(c).apply {
-        clipChildren = false
         addView(head.view)
         addView(status, Kit.lp(top = Nova.dpi(c, 8)))
         addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
@@ -136,13 +135,11 @@ class CameraHead(private val c: MainActivity) {
     private val end = Kit.text(c, "", Nova.NOTE, Nova.TEXT_SOFT)
     private val name = Kit.figure(c, "").apply { maxLines = 1; Nova.autoSize(this, 20f, Nova.TOTAL) }
     private val body = android.widget.ImageView(c).apply {
-        setImageResource(com.fujiapp.remote.R.drawable.x100vi)
         scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         visibility = View.GONE
     }
 
     val view: View = Kit.row(c).apply {
-        clipChildren = false // the picture's foot stands under the row; the card it's in lets it too
         addView(Kit.column(c).apply {
             addView(Kit.row(c).apply {
                 addView(dot)
@@ -151,12 +148,10 @@ class CameraHead(private val c: MainActivity) {
             })
             addView(name, Kit.lp(h = Nova.dpi(c, 36), top = Nova.dpi(c, 8)))
         }, Kit.lp(0, weight = 1f))
-        // a little higher than the two lines beside it: it may use some of the card's own room, and the card stays as low
+        // as high as the two lines beside it, so what's under keeps the card's 16
         val small = c.resources.configuration.screenWidthDp < 360
-        addView(body, LinearLayout.LayoutParams(Nova.dpi(c, if (small) 116 else 144), Nova.dpi(c, if (small) 64 else 80)).apply {
+        addView(body, LinearLayout.LayoutParams(Nova.dpi(c, if (small) 116 else 132), Nova.dpi(c, if (small) 60 else 68)).apply {
             marginStart = Nova.dpi(c, 12)
-            topMargin = -Nova.dpi(c, 8)
-            bottomMargin = -Nova.dpi(c, if (small) 4 else 12)
         })
     }
 
@@ -173,6 +168,8 @@ class CameraHead(private val c: MainActivity) {
         link.text = words
         val pictured = pictured(called)
         body.visibility = if (pictured) View.VISIBLE else View.GONE
+        // silver only while it's really there; else two tones just over the card's own
+        body.setImageResource(if (state is ConnState.Connected) com.fujiapp.remote.R.drawable.x100vi else com.fujiapp.remote.R.drawable.x100vi_off)
         end.text = if (pictured) "" else detail
         name.text = called
     }
@@ -206,7 +203,6 @@ class StatusScreen(private val a: MainActivity) : Screen {
 
     /** The camera: its name, and what's looked at most. */
     override val seam: View = Kit.card(c).apply {
-        clipChildren = false
         addView(head.view)
         addView(strip, Kit.lp(top = Nova.dpi(c, 16)))
     }
