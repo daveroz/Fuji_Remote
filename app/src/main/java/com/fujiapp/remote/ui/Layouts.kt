@@ -35,7 +35,7 @@ object Layouts {
      * A tile: an icon, the setting's value, and what it is under them (Leica's Format / Looks / Flash / Timer grid).
      */
     class Tile(c: Context, icon: LineIcon.Kind, caption: String, onClick: () -> Unit) {
-        private val valueText = Kit.text(c, "", Nova.LABEL, Nova.TEXT, medium = true).apply {
+        private val valueText = Kit.text(c, "", Nova.LABEL, Nova.TEXT_SOFT).apply {
             gravity = Gravity.CENTER
             maxLines = 1
             Nova.autoSize(this, 8f, Nova.LABEL)
@@ -44,7 +44,7 @@ object Layouts {
             gravity = Gravity.CENTER
             background = Nova.cardPressable(c)
             setPadding(Nova.dpi(c, 4), Nova.dpi(c, 12), Nova.dpi(c, 4), Nova.dpi(c, 12))
-            addView(LineIcon(c, icon), LinearLayout.LayoutParams(Nova.dpi(c, 20), Nova.dpi(c, 20)))
+            addView(LineIcon(c, icon, Nova.KEY), LinearLayout.LayoutParams(Nova.dpi(c, 20), Nova.dpi(c, 20)))
             addView(valueText, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 16)).apply { topMargin = Nova.dpi(c, 8) })
             isClickable = true
             isFocusable = true
@@ -104,10 +104,12 @@ object Layouts {
         addView(Kit.text(c, value, Nova.NAME).apply { setTextIsSelectable(true) }, Kit.lp(top = Nova.dpi(c, 4)))
     }
 
-    /** Tiles in a row of equal widths. */
+    /** Tiles in a row of equal widths, the foot of a group ([Kit.part]). */
     fun tileRow(c: Context, tiles: List<Tile>): View = Kit.row(c).apply {
         tiles.forEachIndexed { i, t ->
-            addView(t.view, Kit.lp(0, weight = 1f).apply { if (i > 0) marginStart = Nova.dpi(c, 8) })
+            val corners = "ii" + (if (i == tiles.lastIndex) "o" else "i") + (if (i == 0) "o" else "i")
+            t.view.background = Nova.pressable(Kit.part(c, Theme.CARD, corners), Kit.part(c, Nova.PRESS, corners))
+            addView(t.view, Kit.lp(0, weight = 1f).apply { if (i > 0) marginStart = Nova.dpi(c, 4) })
         }
     }
 }

@@ -276,6 +276,15 @@ object Kit {
         }
     }
 
+    /**
+     * The face of a part in a group: parts of one thing stand 4 dp apart as one shape, whose own corners are Nova's (12) and
+     * the ones inside it half that. [corners]: which of its four are the group's own, from the top left clockwise.
+     */
+    fun part(c: Context, fill: Int, corners: String): android.graphics.drawable.Drawable = android.graphics.drawable.GradientDrawable().apply {
+        setColor(fill)
+        cornerRadii = FloatArray(8) { Nova.dp(c, if (corners[it / 2] == 'o') Nova.CURVE.toFloat() else Nova.CURVE / 2f) }
+    }
+
     /** A switch of one piece, for an action beside words in a card: the piece in the accent in its track, darker while it's held. */
     fun key(c: Context, title: String, icon: LineIcon.Kind): TextView = Centred(c).apply {
         fun piece(fill: Int) = android.graphics.drawable.LayerDrawable(
@@ -681,7 +690,7 @@ class Tags(c: Context, words: List<String>) : ViewGroup(c) {
             row.forEachIndexed { i, (tag, wide) ->
                 tag.layout(x, y, x + wide, y + high)
                 x += wide + gap
-                fun corner(outer: Boolean) = if (outer) out else out / 2
+                fun corner(outer: Boolean) = if (outer) out else maxOf(out / 2, Nova.dp(context, 4f)) // never under Nova's least curve
                 val tl = corner(k == 0 && i == 0)
                 val tr = corner(k == 0 && i == row.lastIndex)
                 val br = corner(k == rows.lastIndex && i == row.lastIndex)
