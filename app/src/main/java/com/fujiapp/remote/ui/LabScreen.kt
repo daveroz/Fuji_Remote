@@ -39,13 +39,14 @@ import kotlin.math.roundToInt
 
 /**
  * Try a recipe on a picture. The preview stays in view while the settings, grouped in five tabs
- * (Film, Color, Light, Tone, Detail), change it; nothing needs scrolling. The sample is a color
+ * (Film, Color, Light, Tone, Detail), change it. The sample is a color
  * chart with skin tones, and the vectorscope shows where the colors land. The preview
  * approximates the look on the phone: the camera's own rendering will differ in detail.
  */
 @SuppressLint("ClickableViewAccessibility")
-class LabScreen(private val a: MainActivity) {
+class LabScreen(private val a: MainActivity) : Screen {
     private val c = a
+    private val short = c.resources.configuration.screenHeightDp < 720
     var recipe: Recipe = Recipe("MY RECIPE", FilmSim.CLASSIC_CHROME, dynamicRange = DynamicRange.DR200)
         private set
 
@@ -56,7 +57,6 @@ class LabScreen(private val a: MainActivity) {
     private var showingOriginal = false
     /** The camera's own rendering of the recipe on a RAW, while it's showing. */
     private var developed: Bitmap? = null
-    private var showScope = true
     private var renderJob: Job? = null
     private var updating = false
     /** The vectorscope of [developed]. */
@@ -71,7 +71,7 @@ class LabScreen(private val a: MainActivity) {
     /** An automatic development failed: wait for the Camera button before trying again. */
     private var autoFailed = false
 
-    private val image = RoundedImageView(c, 0f).apply {
+    private val image = RoundedImageView(c, Nova.dp(c, (Nova.CURVE - FRAME_PAD_DP).toFloat())).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
         contentDescription = "Preview. Touch and hold to see the original."
     }
@@ -79,24 +79,27 @@ class LabScreen(private val a: MainActivity) {
         scaleType = ImageView.ScaleType.FIT_CENTER
         contentDescription = "Vectorscope with the skin-tone line"
     }
-    private val status = Kit.label(c, "Hold to compare", Nova.DIM, 9f)
+    private val status = Kit.text(c, "Hold to compare", Nova.NOTE, Nova.MUTED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
 
     private val name = EditText(c).apply {
         setTextColor(Nova.TEXT)
         setHintTextColor(Nova.DIM)
         hint = "Recipe name"
-        typeface = Nova.bold(c)
-        textSize = Nova.sp(15f)
+        typeface = Nova.medium(c)
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Nova.px(c, Nova.NAME))
+        includeFontPadding = false
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = Nova.dpi(c, 44)
         isSingleLine = true
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
         filters = arrayOf(InputFilter.LengthFilter(Recipe.NAME_MAX), InputFilter.AllCaps())
-        // Nova's input well; while typing it takes the light.
+        // Nova's box to type in; while typing its foot takes the accent.
         background = android.graphics.drawable.StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_focused), Nova.glass(c, -1f, Nova.Tone.WELL, pressed = true))
-            addState(intArrayOf(), Nova.glass(c, -1f, Nova.Tone.WELL))
+            addState(intArrayOf(android.R.attr.state_focused), Nova.well(c, true))
+            addState(intArrayOf(), Nova.well(c, false))
         }
         highlightColor = Scene.alpha(Nova.KEY, 0.33f)
-        setPadding(Nova.dpi(c, 12), Nova.dpi(c, 8), Nova.dpi(c, 12), Nova.dpi(c, 8))
+        setPadding(Nova.dpi(c, 12), 0, Nova.dpi(c, 12), 0)
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, st: Int, co: Int, af: Int) = Unit
             override fun onTextChanged(s: CharSequence?, st: Int, be: Int, co: Int) = Unit
@@ -149,7 +152,7 @@ class LabScreen(private val a: MainActivity) {
         change(if (p == DrPriority.OFF) recipe.copy(drPriority = p) else recipe.copy(drPriority = p, highlight = 0.0, shadow = 0.0))
     }
     private val drPriorityRow = labelled("D-range priority", drPriority.view)
-    private val tonesNote = Kit.text(c, "D-range priority sets highlight and shadow itself.", 13f, Nova.MUTED)
+    private val tonesNote = Kit.note(c, "D-range priority sets highlight and shadow itself.")
     private val color = Kit.SliderRow(c, "Color", -4f, 4f, 1f, ::signedInt) { change(recipe.copy(color = it.roundToInt())) }
     private val sharpness = Kit.SliderRow(c, "Sharpness", -4f, 4f, 1f, ::signedInt) { change(recipe.copy(sharpness = it.roundToInt())) }
     private val noise = Kit.SliderRow(c, "High ISO NR", -4f, 4f, 1f, ::signedInt) { change(recipe.copy(noiseReduction = it.roundToInt())) }
@@ -159,7 +162,7 @@ class LabScreen(private val a: MainActivity) {
     private val grainRow = labelled("Grain", grain.view)
     private val chromeRow = labelled("Color chrome", chrome.view)
     private val chromeBlueRow = labelled("Color chrome FX blue", chromeBlue.view)
-    private val monoNote = Kit.text(c, "Monochrome: color and the color chrome effects don't apply.", 13f, Nova.MUTED)
+    private val monoNote = Kit.note(c, "Monochrome: color and the color chrome effects don't apply.")
 
     private val groups: List<View> = listOf(
         group(labelled("Film simulation", filmSim), grainRow, toneWc.view, toneMg.view),
@@ -170,50 +173,83 @@ class LabScreen(private val a: MainActivity) {
     )
     private val controls = FrameLayout(c)
     private val tabs = Kit.Segmented(c, listOf("Film", "Color", "Light", "Tone", "Detail")) { showGroup(it) }
-    // As tall as the tabs beside it.
-    private val scopeToggle = Kit.Chips(c, listOf("Scope"), heightDp = 48) { toggleScope() }
-
     /** The preview's box: the picture sits inside it with an even margin and matching corners. */
     private val frame = FrameLayout(c).apply {
-        background = Nova.glass(c, Layouts.CARD_RADIUS)
-        val pad = Nova.dpi(c, FRAME_PAD_DP)
-        setPadding(pad, pad, pad, pad)
         addView(image, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
-        addView(scope, FrameLayout.LayoutParams(Nova.dpi(c, 104), Nova.dpi(c, 104), Gravity.TOP or Gravity.END).apply {
-            setMargins(0, Nova.dpi(c, 4), Nova.dpi(c, 4), 0)
-        })
-        addView(status, FrameLayout.LayoutParams(Kit.WRAP, Kit.WRAP, Gravity.BOTTOM or Gravity.START).apply {
-            setMargins(Nova.dpi(c, 10), 0, Nova.dpi(c, 10), Nova.dpi(c, 8))
-        })
     }
 
-    val view: View = Kit.column(c).apply {
-        val m = Nova.dpi(c, Kit.PAGE_MARGIN)
-        // Its foot just clears the floating tab bar: the Lab needs every bit of height.
-        setPadding(m, Nova.dpi(c, 8), m, Nova.dpi(c, Kit.TAB_CLEAR))
-        addView(Kit.row(c).apply {
-            addView(name, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 8) })
-            addView(small("Picture") {
-                a.choose("Picture", listOf("Color chart with skin tones", "A photo from the phone"), -1) { i ->
-                    if (i == 0) useSample() else a.pickLabPhoto()
+    /** What to try the recipe on or start from: a round button and its word. */
+    private fun source(title: String, icon: LineIcon.Kind, onClick: () -> Unit): View = Kit.column(c).apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        val disc = Kit.iconButton(c, icon, title, onClick = onClick)
+        addView(disc)
+        addView(Kit.text(c, title, Nova.LABEL, Nova.MUTED, medium = true).apply {
+            gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO // the button says it
+            setOnClickListener { disc.performClick() }
+        }, Kit.lp(Kit.WRAP, top = Nova.dpi(c, 4)))
+    }
+
+    /** Where the switch between the three sections stands. */
+    val above = FrameLayout(c)
+    override val seam: View get() = tabs.view
+
+    override val page: android.view.ViewGroup = Kit.column(c).apply {
+        // Nothing scrolls but the controls: its foot just clears the tab bar.
+        Kit.clear(c, this, 12)
+        addView(above)
+        // The picture, whole; under it where its colours land, and what to try the recipe on or start from.
+        addView(Kit.column(c).apply {
+            background = Nova.card(c)
+            val pad = Nova.dpi(c, FRAME_PAD_DP)
+            setPadding(pad, pad, pad, pad)
+            // a short phone has room for the scope beside the picture instead, so the settings keep theirs
+            if (short) {
+                addView(Kit.row(c).apply {
+                    addView(frame, LinearLayout.LayoutParams(0, Nova.dpi(c, FRAME_SHORT_DP), 1f))
+                    addView(scope, LinearLayout.LayoutParams(Nova.dpi(c, SCOPE_SHORT_DP), Nova.dpi(c, SCOPE_SHORT_DP)).apply { marginStart = Nova.dpi(c, 4); marginEnd = Nova.dpi(c, 4) })
+                })
+            } else {
+                addView(frame, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, FRAME_DP)))
+            }
+            addView(Kit.row(c).apply {
+                val top = Nova.dpi(c, if (short) 8 else 12)
+                setPadding(Nova.dpi(c, 12), top, Nova.dpi(c, 12), Nova.dpi(c, if (short) 4 else 8))
+                if (!short) addView(scope, LinearLayout.LayoutParams(Nova.dpi(c, SCOPE_DP), Nova.dpi(c, SCOPE_DP)).apply { marginEnd = Nova.dpi(c, 20) })
+                if (short) {
+                    status.maxLines = 3
+                    addView(status, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 8) })
                 }
+                addView(Kit.column(c).apply {
+                    if (!short) addView(status)
+                    addView(Kit.row(c).apply {
+                        addView(source("Picture", LineIcon.Kind.PHOTOS) {
+                            a.choose("Picture", listOf("Color chart with skin tones", "A photo from the phone"), -1) { i ->
+                                if (i == 0) useSample() else a.pickLabPhoto()
+                            }
+                        })
+                        addView(View(c), Kit.lp(0, h = 1, weight = 1f))
+                        addView(source("Library", LineIcon.Kind.LIBRARY) { a.recipeFlow.chooseStart() })
+                        addView(View(c), Kit.lp(0, h = 1, weight = 1f))
+                        addView(source("Camera", LineIcon.Kind.SHOTS) { a.recipeFlow.develop(recipe) })
+                    }, Kit.lp(top = if (short) 0 else Nova.dpi(c, 4)))
+                }, Kit.lp(0, weight = if (short) 1.6f else 1f))
             })
-            addView(small("Library") { a.recipeFlow.chooseStart() })
-            addView(small("Camera") { a.recipeFlow.develop(recipe) })
-        })
-        addView(frame, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, FRAME_DP)).apply { topMargin = Nova.dpi(c, 8) })
-        addView(Kit.row(c).apply {
-            addView(tabs.view, Kit.lp(0, weight = 1f))
-            addView(scopeToggle.view, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
-        }, Kit.lp(top = Nova.dpi(c, 8)))
+        }, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(tabs.view, Kit.lp(top = Nova.dpi(c, 12)))
         addView(ScrollView(c).apply {
             isVerticalScrollBarEnabled = false
+            background = Nova.card(c)
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            controls.setPadding(Nova.dpi(c, 16), Nova.dpi(c, 4), Nova.dpi(c, 16), Nova.dpi(c, 12))
             addView(controls, FrameLayout.LayoutParams(Kit.MATCH, Kit.WRAP))
-        }, Kit.lp(h = 0, weight = 1f).apply { topMargin = Nova.dpi(c, 4) })
+        }, Kit.lp(h = 0, weight = 1f).apply { topMargin = Nova.dpi(c, 12) })
         addView(Kit.row(c).apply {
-            addView(Kit.button(c, "Load into a slot", icon = LineIcon.Kind.UPLOAD, compact = true) { a.recipeFlow.load(recipe) }, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 8) })
-            addView(Kit.button(c, "Save", Kit.Style.SECONDARY, LineIcon.Kind.CHECK, compact = true) { a.recipeFlow.saveMine(recipe) }, Kit.lp(Kit.WRAP))
-        }, Kit.lp(top = Nova.dpi(c, 6)))
+            addView(name, Kit.lp(0, h = Nova.dpi(c, 44), weight = 1f))
+            addView(Kit.button(c, "Save", Kit.Style.SECONDARY) { a.recipeFlow.saveMine(recipe) }, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
+            addView(Kit.button(c, "Load", icon = LineIcon.Kind.UPLOAD) { a.recipeFlow.load(recipe) }.apply { contentDescription = "Load into a slot"; minWidth = Nova.dpi(c, 104) }, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
+        }, Kit.lp(top = Nova.dpi(c, 12)))
     }
 
     init {
@@ -235,7 +271,6 @@ class LabScreen(private val a: MainActivity) {
         }
         image.setOnClickListener { }
         showGroup(0)
-        scopeToggle.select(0)
         show()
         useSample()
         // Every development the camera finishes, started here or from the Camera button.
@@ -271,8 +306,8 @@ class LabScreen(private val a: MainActivity) {
     }
 
     private fun idleStatus(): String = when {
-        developed != null -> "Developed by the camera · hold for the original"
-        asShot -> "Phone preview on the RAW's JPEG · hold for the original"
+        developed != null -> "By the camera · hold to compare"
+        asShot -> "Phone preview · hold to compare"
         else -> "Hold to compare"
     }
 
@@ -302,9 +337,6 @@ class LabScreen(private val a: MainActivity) {
 
     private fun same(x: Recipe, y: Recipe) = x.copy(name = "") == y.copy(name = "")
 
-    private fun small(title: String, onClick: () -> Unit): View =
-        Kit.button(c, title, Kit.Style.QUIET, onClick = onClick).apply { minWidth = 0; minimumWidth = 0; setPadding(Nova.dpi(c, 10), 0, Nova.dpi(c, 10), 0) }
-
     private fun group(vararg views: View): View = Kit.column(c).apply { views.forEach { addView(it) } }
 
     private fun showGroup(i: Int) {
@@ -314,25 +346,9 @@ class LabScreen(private val a: MainActivity) {
         controls.addView(groups[i], FrameLayout.LayoutParams(Kit.MATCH, Kit.WRAP))
     }
 
-    private fun toggleScope() {
-        showScope = !showScope
-        scopeToggle.select(if (showScope) 0 else null)
-        scope.visibility = if (showScope) View.VISIBLE else View.GONE
-        if (!showScope) return
-        val px = developedScope
-        val target = scopeBitmap
-        if (developed != null && px != null && target != null) {
-            target.setPixels(px, 0, SCOPE, 0, 0, SCOPE, SCOPE)
-            scope.setImageBitmap(target)
-            scope.invalidate()
-        } else {
-            requestRender(immediate = true)
-        }
-    }
-
     private fun labelled(title: String, content: View): View = Kit.column(c).apply {
-        setPadding(0, Nova.dpi(c, 10), 0, Nova.dpi(c, 4))
-        addView(Kit.text(c, title, 14f, Nova.TEXT_SOFT))
+        setPadding(0, Nova.dpi(c, 12), 0, 0)
+        addView(Kit.text(c, title, Nova.NAME))
         addView(content, Kit.lp(top = Nova.dpi(c, 8)))
     }
 
@@ -384,7 +400,7 @@ class LabScreen(private val a: MainActivity) {
             }
             fitFrame(bmp.width, bmp.height)
             val target = scopeBitmap
-            if (scopePixels != null && target != null && showScope) {
+            if (scopePixels != null && target != null) {
                 target.setPixels(scopePixels, 0, SCOPE, 0, 0, SCOPE, SCOPE)
                 scope.setImageBitmap(target)
             }
@@ -476,11 +492,10 @@ class LabScreen(private val a: MainActivity) {
     /** Size the box to the picture's shape (within limits), so the margin around it is even. */
     private fun fitFrame(w: Int, h: Int) {
         frame.post {
-            val pad = Nova.dpi(c, FRAME_PAD_DP)
-            val inner = frame.width - 2 * pad
+            val inner = frame.width
             if (inner <= 0 || w <= 0 || h <= 0) return@post
-            val want = (inner.toFloat() * h / w).toInt() + 2 * pad
-            val height = want.coerceIn(Nova.dpi(c, FRAME_MIN_DP), Nova.dpi(c, FRAME_MAX_DP))
+            val want = (inner.toFloat() * h / w).toInt()
+            val height = if (short) Nova.dpi(c, FRAME_SHORT_DP) else want.coerceIn(Nova.dpi(c, FRAME_MIN_DP), Nova.dpi(c, FRAME_MAX_DP))
             val lp = frame.layoutParams
             if (lp.height != height) {
                 lp.height = height
@@ -494,19 +509,18 @@ class LabScreen(private val a: MainActivity) {
         val target = rendered ?: return
         val scopeTarget = scopeBitmap
         val r = recipe
-        val withScope = showScope
         renderJob?.cancel()
         renderJob = a.lifecycleScope.launch {
             if (!immediate) delay(RENDER_DEBOUNCE_MS)
             val (out, scopePixels) = withContext(Dispatchers.Default) {
                 val px = IntArray(src.pixels.size).also { RecipePreview.render(src, r, it) }
-                px to if (withScope) IntArray(SCOPE * SCOPE).also { Vectorscope.render(px, SCOPE, it) } else null
+                px to IntArray(SCOPE * SCOPE).also { Vectorscope.render(px, SCOPE, it) }
             }
             target.setPixels(out, 0, src.width, 0, 0, src.width, src.height)
             if (!showingOriginal && developed == null) image.setImageBitmap(target)
             image.invalidate()
             // While the camera's picture shows, the scope stays on it.
-            if (scopePixels != null && scopeTarget != null && developed == null) {
+            if (scopeTarget != null && developed == null) {
                 scopeTarget.setPixels(scopePixels, 0, SCOPE, 0, 0, SCOPE, SCOPE)
                 scope.setImageBitmap(scopeTarget)
                 scope.invalidate()
@@ -523,11 +537,15 @@ class LabScreen(private val a: MainActivity) {
         private const val THUMB_DEBOUNCE_MS = 250L
         /** How long the controls must rest before the camera develops again. */
         private const val AUTO_DEVELOP_MS = 600L
-        // The preview's height, fitted to the picture within these: shorter than before, so the
-        // settings under it have room without scrolling.
-        private const val FRAME_DP = 190
+        /** The vectorscope beside the buttons. */
+        private const val SCOPE_DP = 84
+        private const val SCOPE_SHORT_DP = 100
+        // The preview's height, fitted to the picture within these: a 3:2 picture fills the card's width.
+        private const val FRAME_DP = 225
+        /** On a short phone, so the controls keep their room. */
+        private const val FRAME_SHORT_DP = 116
         private const val FRAME_MIN_DP = 150
-        private const val FRAME_MAX_DP = 200
+        private const val FRAME_MAX_DP = 226
         private const val FRAME_PAD_DP = 4
         /** Film simulations in the camera's menu order, with short names for the chips. */
         private val SIMS = listOf(
@@ -614,18 +632,18 @@ private class FilmStrip(c: android.content.Context, names: List<String>, private
                 setBackgroundColor(Nova.SURFACE)
                 outlineProvider = object : android.view.ViewOutlineProvider() {
                     override fun getOutline(view: View, outline: android.graphics.Outline) {
-                        outline.setRect(0, 0, view.width, view.height)
+                        outline.setRoundRect(0, 0, view.width, view.height, Nova.dp(c, 4f))
                     }
                 }
                 clipToOutline = true
             }
-            val label = Kit.label(c, name, Nova.DIM, 8f).apply { gravity = Gravity.CENTER; maxLines = 1 }
+            val label = Kit.text(c, name, Nova.LABEL, Nova.OFF, medium = true).apply { gravity = Gravity.CENTER; maxLines = 1 }
             val cell = Kit.column(c).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                val pad = Nova.dpi(c, 3)
-                setPadding(pad, pad, pad, pad)
-                addView(image, LinearLayout.LayoutParams(Nova.dpi(c, 72), Nova.dpi(c, 50)))
-                addView(label, LinearLayout.LayoutParams(Nova.dpi(c, 76), Kit.WRAP).apply { topMargin = Nova.dpi(c, 5) })
+                val pad = Nova.dpi(c, 4)
+                setPadding(pad, pad, pad, Nova.dpi(c, 6))
+                addView(image, LinearLayout.LayoutParams(Nova.dpi(c, 88), Nova.dpi(c, 58)))
+                addView(label, LinearLayout.LayoutParams(Nova.dpi(c, 88), Kit.WRAP).apply { topMargin = Nova.dpi(c, 5) })
                 isClickable = true
                 contentDescription = name
                 setOnClickListener {
@@ -652,8 +670,8 @@ private class FilmStrip(c: android.content.Context, names: List<String>, private
         selected = index
         cells.forEachIndexed { i, cell ->
             val on = i == index
-            cell.background = if (on) RaisedDrawable(context, 0f) else null
-            labels[i].setTextColor(if (on) Nova.TEXT else Nova.DIM)
+            cell.background = if (on) Nova.box(context, Nova.PICKED, Nova.INSIDE.toFloat()) else null
+            labels[i].setTextColor(if (on) Nova.TEXT else Nova.OFF)
         }
     }
 }

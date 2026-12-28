@@ -1,6 +1,5 @@
 package com.fujiapp.remote.ui
 
-import android.view.View
 import android.widget.FrameLayout
 import com.fujiapp.remote.ConnState
 import com.fujiapp.remote.RecipesState
@@ -13,30 +12,28 @@ class RecipesScreen(private val a: MainActivity) {
     val camera = CameraRecipes(a)
     val library = LibraryScreen(a)
     val lab = LabScreen(a)
-    private val sections = listOf(camera.view, library.view, lab.view)
+    private val sections = listOf(camera, library, lab)
+    private val slots = listOf(camera.above, library.above, lab.above)
     private val names = listOf("Camera", "Library", "Lab")
     private var current = 0
-    private val frame = FrameLayout(c)
-    private val switcher = Kit.Segmented(c, names) { select(it) }
+    private val switcher = Kit.Segmented(c, names, leading = true) { select(it) }
 
-    val view: View = Kit.column(c).apply {
-        addView(switcher.view, Kit.lp().apply {
-            leftMargin = Nova.dpi(c, Kit.PAGE_MARGIN); rightMargin = Nova.dpi(c, Kit.PAGE_MARGIN); topMargin = Nova.dpi(c, 10)
-        })
-        addView(frame, Kit.lp(h = 0, weight = 1f))
-    }
+    /** The open section: it's the page, with the switch between the three at its top. */
+    val shown: Screen get() = sections[current]
 
     init {
         select(0)
     }
 
     fun select(i: Int) {
-        if (i != current) com.fujiapp.remote.util.AppLog.ui("recipes: ${names[i]}")
+        val changed = i != current
+        if (changed) com.fujiapp.remote.util.AppLog.ui("recipes: ${names[i]}")
         current = i
-        switcher.select(i)
-        frame.removeAllViews()
-        frame.addView(sections[i], FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
+        (switcher.view.parent as? FrameLayout)?.removeView(switcher.view)
+        slots[i].addView(switcher.view, FrameLayout.LayoutParams(Kit.MATCH, Kit.WRAP))
         if (i == 1) library.refresh()
+        if (changed) a.render()
+        switcher.select(i)
     }
 
     fun openInLab(recipe: Recipe) {

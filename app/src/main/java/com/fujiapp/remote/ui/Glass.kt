@@ -1,5 +1,6 @@
 package com.fujiapp.remote.ui
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
@@ -11,55 +12,19 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.core.graphics.withClip
-import kotlin.math.cos
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-/**
- * The ground under the chosen one of a few: #4A463E, no line, filling its bounds, square; its word in ecru. (Until 0.21
- * the lit frame, a line over a breath of white; the name is older still.)
- */
-class RaisedDrawable(@Suppress("unused") context: Context, @Suppress("unused") private val radius: Float) : Drawable() {
-    private val p = Paint().apply { color = Nova.PICKED }
-
-    override fun draw(canvas: Canvas) = canvas.drawRect(bounds, p)
-
-    override fun setAlpha(alpha: Int) = Unit
-    override fun setColorFilter(colorFilter: ColorFilter?) = Unit
-    @Deprecated("Deprecated in Java")
-    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
-}
-
-/**
- * A bar that floats over the page (a notice, a "Saving…" tag): #2B2925, a step above the cards it covers, square, no
- * line. (Until 3.0 frosted glass.)
- */
-class BarDrawable(@Suppress("unused") context: Context, @Suppress("unused") private val radius: Float) : Drawable() {
-    private val p = Paint().apply { color = 0xFF2B2925.toInt() }
-
-    override fun draw(canvas: Canvas) = canvas.drawRect(bounds, p)
-
-    override fun setAlpha(alpha: Int) = Unit
-    override fun setColorFilter(colorFilter: ColorFilter?) = Unit
-    @Deprecated("Deprecated in Java")
-    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
-}
-
-/**
- * A status dot: a small square of its colour, a third of its bounds, centred, no glow. Sage when fine, clay when it
- * needs a look or while something's live, #7F796F when off.
- */
+/** A status dot: a small square of its colour, filling its bounds, 8 dp ([Nova.led]). */
 class LedDrawable(var color: Int) : Drawable() {
     private val p = Paint()
 
     override fun draw(canvas: Canvas) {
         val b = bounds
-        val r = min(b.width(), b.height()) / 6f
-        if (r <= 0f) return
         p.color = color
-        canvas.drawRect(b.exactCenterX() - r, b.exactCenterY() - r, b.exactCenterX() + r, b.exactCenterY() + r, p)
+        canvas.drawRect(b, p)
     }
 
     override fun setAlpha(alpha: Int) = Unit
@@ -69,139 +34,103 @@ class LedDrawable(var color: Int) : Drawable() {
 }
 
 /**
- * The shutter: the page's main action, so the round button filled in burnt sienna (#8B5333), inside a 1 px #5C574E
- * ring at the view's edge, filling its bounds. Pressed, the disc is #60402E; busy, the caller fades it.
+ * Nova's scale: how much of a limit is used. A ruler across the card, a tick for every 2%, longer at every 10%; the ones used
+ * are lit in the accent, brightest where the scale starts, and a thin light line marks the value. Under it, where it starts,
+ * its middle and its end. The line slides to its place as the chart comes in, landing with the page.
  */
-class ShutterDrawable(context: Context, private val pressed: Boolean = false) : Drawable() {
-    private val d = context.resources.displayMetrics.density
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = max(1f, Math.round(d).toFloat())
-        color = Nova.BORDER_STRONG
-    }
-    private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (pressed) Nova.FILL_DOWN else Nova.FILL }
-
-    override fun draw(canvas: Canvas) {
-        val b = bounds
-        if (b.width() <= 0 || b.height() <= 0) return
-        val cx = b.exactCenterX()
-        val cy = b.exactCenterY()
-        val outer = min(b.width(), b.height()) / 2f
-        canvas.drawCircle(cx, cy, outer - ring.strokeWidth / 2, ring)
-        canvas.drawCircle(cx, cy, outer * 0.8f, disc)
-    }
-
-    override fun setAlpha(alpha: Int) = Unit
-    override fun setColorFilter(colorFilter: ColorFilter?) = Unit
-    @Deprecated("Deprecated in Java")
-    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
-}
-
-/**
- * An on/off switch, square, after Nova's switch: off, a #2B2925 cell with a grey square at its start; on,
- * #4A463E with a clay square at its end. No line. The square slides between them (240 ms).
- * It fills its bounds.
- */
-@SuppressLint("ViewConstructor") // made in code only
-class GlassSwitch(c: Context) : View(c) {
+class Scale(private val c: Context) : View(c) {
     private val d = c.resources.displayMetrics.density
-    private val track = RectF()
-    private val knob = RectF()
-    private val p = Paint()
-    private var at = 0f
-    private var slide: android.animation.ValueAnimator? = null
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Nova.medium(c)
+        textSize = Nova.px(c, Nova.LABEL)
+        color = Nova.MUTED
+    }
+    private var share = 0f
+    private var limit = 0L
+    private var grown = 1f
+    private var coming: ValueAnimator? = null
 
-    var checked = false
-        set(value) {
-            if (field == value) return
-            field = value
-            slide?.cancel()
-            val to = if (value) 1f else 0f
-            if (isAttachedToWindow && isShown) {
-                slide = android.animation.ValueAnimator.ofFloat(at, to).apply {
-                    duration = 240
-                    interpolator = Theme.ease()
-                    addUpdateListener {
-                        at = it.animatedValue as Float
-                        invalidate()
-                    }
-                    start()
-                }
-            } else {
-                at = to
-                invalidate()
-            }
-        }
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension((48 * d).roundToInt(), (28 * d).roundToInt())
+    fun set(value: Long, limit: Long) {
+        this.limit = limit
+        share = (value.toFloat() / limit).coerceIn(0f, 1f)
+        contentDescription = "${(share * 100).roundToInt()}% of ${count(limit)}"
+        if (isAttachedToWindow) come() else invalidate()
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        track.set(0f, 0f, w.toFloat(), h.toFloat())
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        p.color = Scene.mix(0xFF2B2925.toInt(), Nova.PICKED, at)
-        canvas.drawRect(track, p)
-        val k = track.height() - 10 * d
-        val x = track.left + 5 * d + (track.width() - 10 * d - k) * at
-        knob.set(x, track.centerY() - k / 2, x + k, track.centerY() + k / 2)
-        p.color = Scene.mix(Nova.DIM, Nova.KEY, at)
-        canvas.drawRect(knob, p)
-    }
-}
-
-/**
- * A ring of ticks, like a gauge on the driver display: [COUNT] ticks over 270°, lit in stone up to [fraction], the last
- * lit one in clay; the rest #2A2824. Square ends, no glow.
- */
-@SuppressLint("ViewConstructor") // made in code only
-class LedRing(c: Context) : View(c) {
-    private val d = c.resources.displayMetrics.density
-    private val lamp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.BUTT
-    }
-
-    var fraction: Float? = null
-        set(value) {
-            field = value
+    private fun come() {
+        coming?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            grown = 1f
             invalidate()
+            return
         }
-
-    init {
-        lamp.strokeWidth = 2.4f * d
+        grown = 0f
+        coming = ValueAnimator.ofFloat(0f, 1f).apply {
+            startDelay = 380
+            duration = 820
+            interpolator = Theme.ease()
+            addUpdateListener { grown = it.animatedValue as Float; invalidate() }
+            start()
+        }
     }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        come()
+    }
+
+    override fun onDetachedFromWindow() {
+        coming?.cancel()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), Nova.dpi(c, HEIGHT))
 
     override fun onDraw(canvas: Canvas) {
-        val cx = width / 2f
-        val cy = height / 2f
-        val outer = min(cx, cy) - 8 * d
-        val inner = outer - 14 * d
-        val lit = ((fraction ?: 0f).coerceIn(0f, 1f) * COUNT).roundToInt()
-        for (k in 0 until COUNT) {
-            val a = Math.toRadians(-225.0 + k * 270.0 / (COUNT - 1))
-            val x1 = cx + inner * cos(a).toFloat()
-            val y1 = cy + inner * sin(a).toFloat()
-            val x2 = cx + outer * cos(a).toFloat()
-            val y2 = cy + outer * sin(a).toFloat()
-            lamp.color = when {
-                k == lit - 1 -> Nova.KEY
-                k < lit -> Nova.STONE
-                else -> Nova.BORDER_SOFT
-            }
-            canvas.drawLine(x1, y1, x2, y2, lamp)
+        if (limit <= 0) return
+        val line = 2.5f * d
+        val from = line / 2
+        val span = width - line
+        val foot = (OVER + TICK) * d
+        val at = share * grown
+        for (k in 0..STEPS) {
+            val part = k / STEPS.toFloat()
+            val long = k % 5 == 0
+            ink.color = if (part <= at + 1e-4f) Scene.mix(LIT, SPENT, part * 0.77f) else if (long) Nova.BORDER_STRONG else Nova.PICKED
+            val x = from + span * part
+            canvas.drawRect(x - 0.75f * d, foot - (if (long) TICK else SHORT) * d, x + 0.75f * d, foot, ink)
         }
+        val x = from + span * at
+        ink.color = MARK
+        canvas.drawRect(x - line / 2, 0f, x + line / 2, foot + OVER * d, ink)
+
+        val base = height - words.fontMetrics.descent
+        words.textAlign = Paint.Align.LEFT
+        canvas.drawText("0", 0f, base, words)
+        words.textAlign = Paint.Align.CENTER
+        canvas.drawText(count(limit / 2), width / 2f, base, words)
+        words.textAlign = Paint.Align.RIGHT
+        canvas.drawText(count(limit), width.toFloat(), base, words)
     }
+
+    private fun count(n: Long) = String.format(Locale.getDefault(), "%,d", n)
 
     private companion object {
-        const val COUNT = 60
+        const val STEPS = 50
+        const val TICK = 24
+        const val SHORT = 16
+        /** How far the value's line reaches over the ticks, and under them. */
+        const val OVER = 4
+        const val HEIGHT = 54
+        val LIT = Scene.mix(Theme.CLAY, Theme.FILL, 0.3f)
+        val SPENT = Scene.mix(Theme.FILL, Theme.CARD, 0.55f)
+        val MARK = Scene.mix(Theme.CLAY, Theme.TEXT, 0.55f)
     }
 }
 
 /**
- * A round button's face (44): a disc on the raised ground, #36332D while held, no ring; and, when [run], a clay light
+ * A round button's face (44): a disc on the raised ground, a step lighter while held; and, when [run], a light in the accent
  * that runs once round its edge (760 ms), fading as it goes: Nova's round button.
  */
 class RingDrawable(context: Context) : Drawable() {
@@ -236,7 +165,7 @@ class RingDrawable(context: Context) : Drawable() {
         if (b.width() <= 0 || b.height() <= 0) return
         val r = min(b.width(), b.height()) / 2f
         oval.set(b.exactCenterX() - r, b.exactCenterY() - r, b.exactCenterX() + r, b.exactCenterY() + r)
-        face.color = if (pressed) Nova.CHOSEN else Nova.RAISED
+        face.color = if (pressed) Theme.CHOSEN else Nova.RAISED
         canvas.drawOval(oval, face)
         if (started < 0) return
         val t = (android.os.SystemClock.uptimeMillis() - started) / RUN
@@ -249,7 +178,7 @@ class RingDrawable(context: Context) : Drawable() {
         oval.inset(light.strokeWidth / 2, light.strokeWidth / 2)
         val fade = if (t < 0.75f) 1f else 1f - (t - 0.75f) / 0.25f
         light.shader = android.graphics.SweepGradient(oval.centerX(), oval.centerY(),
-            intArrayOf(0x00C18B68, Scene.alpha(Nova.KEY, fade)), floatArrayOf(0f, 0.25f))
+            intArrayOf(Nova.KEY and 0xFFFFFF, Scene.alpha(Nova.KEY, fade)), floatArrayOf(0f, 0.25f))
         canvas.save()
         canvas.rotate(head - 90f, oval.centerX(), oval.centerY())
         canvas.drawArc(oval, 0f, 90f, false, light)
@@ -276,7 +205,7 @@ fun roundedPath(path: android.graphics.Path, r: RectF, radius: Float) {
 }
 
 /**
- * A plain rounded box: a fill and an optional hairline (Nova.box), for small solid shapes. It can be copied
+ * A plain rounded box: a fill and an optional line, for small solid shapes. It can be copied
  * ([getConstantState]): Material's slider copies the thumb it's given, and a drawable that can't be copied crashes it.
  */
 class RoundedDrawable(private val fill: Int, private val stroke: Int, private val strokeWidth: Float, private val radius: Float) : Drawable() {
@@ -318,9 +247,9 @@ class RoundedDrawable(private val fill: Int, private val stroke: Int, private va
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
 
-/** A frame whose children are clipped to rounded corners, on a ground colour (pictures set into glass). */
+/** A frame whose children are clipped to rounded corners, on a ground colour (pictures set into a card). */
 @SuppressLint("ViewConstructor") // made in code only
-class RoundedFrame(c: Context, private val radius: Float, ground: Int = 0xFF000000.toInt()) : android.widget.FrameLayout(c) {
+class RoundedFrame(c: Context, private val radius: Float, ground: Int = Nova.BG) : android.widget.FrameLayout(c) {
     private val clip = android.graphics.Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ground }
 

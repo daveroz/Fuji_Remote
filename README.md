@@ -26,8 +26,8 @@ or redistributed.**
 
 | Tab | What's on it |
 |---|---|
-| **Camera** | Before connecting: find and pair a camera, or reconnect to a paired one. Connected, laid out like Hasselblad's app: a card with the camera's name set wide and a row of spec icons (shots, power, Wi-Fi, firmware), then the **Photos** and **Remote** tiles (Wi-Fi, see below), a readout strip (shots, power, Wi-Fi, firmware), the **remote release** (hold to focus, let go to shoot), and every value the camera reports, decoded and kept live. **State:** power switch, Wi-Fi access point, pictures waiting, why it's busy, card, firmware update. **Camera:** model, name, serial, firmware, model code. **Connection:** paired phones, connect while off, location sync and interval, transfer settings, activity log. **Lens**, and **Technical** details. |
-| **Recipes** | Three sections. **Camera**: the C1–C7 names, read over Bluetooth from the camera's settings file when you open it (about 2 seconds; offline, the newest backup stands in), and, over USB, every setting of every slot. **Library**: 30 recipes after popular film stocks (Portra, Ektar, Gold, Kodachrome, Superia, Pro 400H, Velvia, CineStill, Tri-X, HP5…) and films (Blade Runner 2049, Skyfall, The Matrix, Fury Road, Drive, Amélie, In the Mood for Love, Dune…), each with what the look is, how the settings get there, and how to shoot it. **Lab**: the preview stays on screen while the settings, in five tabs (Film, Color, Light, Tone, Detail), change it; film simulations are a scrolling strip of thumbnails of your picture, each in its look (like a phone camera's filter row), and grain and the effects are one-tap chips; **Library** starts from any recipe; the sample is a color chart (the 24 color-checker patches, eight skin tones, a grey ramp) or one of your photos, and a **vectorscope** in the manner of DaVinci Resolve's shows where every color lands, with the **skin-tone line** to check skin against; save the result to My recipes. Any recipe can be loaded into a slot. |
+| **Camera** | Before connecting: find and pair a camera, or reconnect to a paired one. Connected: a card with the camera's name, firmware, shots, power and Wi-Fi, then the **Photos** and **Remote** tiles (Wi-Fi, see below), the **remote release** (hold to focus, let go to shoot), and every other value the camera reports, decoded and kept live. **State:** pictures waiting, why it's busy, card, firmware update. **Camera:** name, serial, model code. **Connection:** paired phones, transfer settings, activity log (what can be changed is in Settings). **Lens**, and **Technical** details. |
+| **Recipes** | Three sections. **Camera**: the C1–C7 names, read over Bluetooth from the camera's settings file when you open it (about 2 seconds; offline, the newest backup stands in), and, over USB, every setting of every slot. **Library**: 30 recipes after popular film stocks (Portra, Ektar, Gold, Kodachrome, Superia, Pro 400H, Velvia, CineStill, Tri-X, HP5…) and films (Blade Runner 2049, Skyfall, The Matrix, Fury Road, Drive, Amélie, In the Mood for Love, Dune…), each with what the look is, how the settings get there, and how to shoot it. **Lab**: the preview stays on screen while the settings, in five tabs (Film, Color, Light, Tone, Detail), change it; film simulations are a scrolling strip of thumbnails of your picture, each in its look (like a phone camera's filter row), and grain and the effects are one-tap chips; **Library** starts from any recipe; the sample is a color chart (the 24 color-checker patches, eight skin tones, a grey ramp) or one of your photos, and a **vectorscope** in the manner of DaVinci Resolve's under the picture shows where every color lands, with the **skin-tone line** to check skin against; save the result to My recipes. Any recipe can be loaded into a slot. |
 | **Equipment** | Total shots, shutter actuations against the rated shutter life, and all of the camera's usage counters: power-ons, operating, shooting and viewfinder time, viewfinder switches, flash, half-presses, OK and command-dial use, sensor cleanings, heat warnings and shutdowns, time spent with the sensor hot, battery, USB and lens counts. |
 | **Backups** | Back up the camera's settings file, restore it to the same model, share it, delete it, or **import** a backup file (one shared from this app, or the camera's own file). Each backup is a ticket-style card: camera, firmware and date as labelled fields, the recipes inside below a tear line. |
 | **Settings** | **Set the camera clock** (on by default, as XApp does). The camera's **Location sync** (see below), **location interval** and **Connect while power off** settings, written straight to the camera. **Log**: save, share, clear. |
@@ -119,7 +119,7 @@ while its Wi-Fi is on; the app reconnects Bluetooth directly when you close Phot
   picture and hands the RAW part out only through Fujifilm's extension commands, which the app
   can't use yet: for RAWs, use a card reader or the camera's USB card-reader mode for now.
 - **Remote** fits on one screen: the live view (tap it to focus there); a readout laid out like a
-  Hasselblad's rear screen (aperture and shutter speed large with ‹ › to step them, the exposure
+  camera's rear screen (aperture and shutter speed large with ‹ › to step them, the exposure
   scale, ISO, mode, shots left, battery); a row of tiles like Leica's for film simulation, white
   balance, flash, timer and ISO; a **Focus** button (half press and hold; tap again to let go) and
   the shutter. The values
@@ -159,47 +159,38 @@ says so once and suggests turning Location sync off.
 
 ### Layout
 
-**Nova, the driver display**, as in the trip planner, SAB Monitor, LotoLab, Worldly and the TV launcher (the
-`Nova_Visuals` repository). The page is **black**. Cards are **flat #12110F**, square, with #2A2824 hairlines between
-rows; no frames: buttons are pills and icon-only actions discs, on a lighter ground (#22201D), a clay light
-running once round a disc when pressed. Text is in warm greys from ecru (#E9E0D0, words and figures only) down to
-label (#9C958A). **Burnt sienna** (#8B5333) fills the main action and the shutter. **Clay** (#C18B68) marks what's
-live: the open tab, the exposure mark, the focus square, the slider, the last lit tick of the shutter-count ring. **Sage** (#AAA58C) means
-fine and clay "needs a look", always with words. No glass, no glow, no gradients.
+**Nova**, as in BudgetWise, the trip planner, SAB Monitor, Worldly and LotoLab (the `Nova_Visuals` repository), in **wine
+and sage**. The page runs from corner to corner with no title: at the top, **silk** in deep wine, sage where its folds
+catch the light, falls slowly behind the page's first card; from that card's foot down the page is solid near black
+(#060404). Cards are flat (#150D0D), their corners rounded by 12, with 16 inside and 12 between them. Buttons are pills and
+icon-only actions discs, on a lighter ground. **Sage** marks what's live: the open tab, the exposure mark, the focus
+square, the slider; its darker fill (#5C6248) is the main action, the shutter and a page's leading switch. Something that
+needs a look always says so in words.
 
-**The head** is a kicker (a square status dot and how the camera is reached, in spaced capitals) over the title, the
-camera's name in big Bold capitals, and the log as a round button. While the camera is on Wi-Fi, the head still names
-it and says how it's reached ("Remote · Wi-Fi"). **The tab bar** is the cards' near-black (#12110F), no line; the open tab is
-clay, the others grey. Changing tab, a clay light glides along its top edge from the old tab to the new one and the page rises
-into place, all within 1.2 s of the touch.
+**The tab bar** is the cards' colour; changing tab, a light glides along its top edge from the old tab to the new one and
+the page rises into place. Once a page is scrolled, a shade keeps the phone's clock readable. **The silk** is drawn by the
+graphics chip on Android 13 and later (`ui/Silk.java`), with a fine living grain, and stops when the app isn't in front;
+before that, or with the phone's animations off, it is a still picture, drawn by `python3 assets/light.py`.
 
 **Choices.** A **switch** (Camera / Library / Lab, the Lab's five groups, the Library's All / Film stocks / Cinema /
-My recipes) is Nova's car mode selector: cells on one ground, the chosen one lighter (#4A463E) with its word in
-ecru, the change fading over (until 0.21 a lit frame sliding to the choice, with a glint); tap a word or swipe across.
-A **set of choices** (grain, Color Chrome, dynamic range, the location interval) is a row of equal square cells across
-the full width, in even rows when it needs more than one; the chosen one takes the lighter ground and an ecru word, never
-resized. The page's main action is a pill filled in burnt sienna with ecru words; the **shutter** is a sienna
-disc in a thin ring. Inputs are #22201D boxes with a 2 dp bar along the foot that turns clay while you type. Big readings (the shutter count, the
-remote's exposure, a backup's date) are ecru figures in Bold. Something that can't be used shows at 40%.
+My recipes, on and off) is one track with the chosen piece lighter; tap a word or swipe across. A longer set of choices
+(the location interval) is a grid of equal cells. Inputs are boxes with a bar along the foot that takes the accent while
+you type. Something that can't be used is dimmed. A recipe's film and range, and the recipes in a backup, are **tags** as in
+Koma: plain words, neither bold nor in capitals, 4 apart, filling the row as one shape.
 
-**Everything lines up**: every shape fills its bounds exactly, so edges meet the page margins (16 dp) and gaps are
-even. Status lights are small square dots, the remote's exposure scale is a row of ticks with the value in clay,
-Equipment shows the shutter's actuations as a **ring of 60 ticks** lit in stone (#BCB7AC) to the share of its rated life, and
-backups are dated tickets with their recipes as chips. **Icons** are solid shapes with their details cut out, and
-square-capped strokes, drawn in code. **Haptics**: buttons, rows and tabs tick; a switch's choice moving ticks as a
-segment (Android 14 and up), following the phone's own touch-feedback setting.
+**Sizes** are Nova's: 34 for a page's number, 22, 16 for names, 14 for notes, 12 for labels. Equipment shows the shutter's
+actuations on a **scale** up to its rated life, a tick for every 2%, lit to the share used, and the remote's exposure scale is a row of ticks.
+**Haptics**: buttons, rows and tabs tick, following the phone's own touch-feedback setting.
 
 ### Look
 
-Type is **Futura 100**: Text Medium for reading and Bold for titles, figures and what's chosen. It's a licensed
-face, so its files are never in the repository (since 0.20.3): `.github/futura100.tar.enc` holds the two cuts locked
-with AES-256, and the build unlocks them into `app/src/main/assets/fonts/` with the `FUTURA100_KEY` secret, the same
-one the other Nova apps use; without it the APK shows the system's sans. The drawing is Nova's Android classes, shared with LotoLab, Worldly and the TV
-launcher: `Theme` (colours, type, haptics, flat cards, buttons), `Stage`, `Scene` (the accent) and `GlassBar` (the tab
-bar and its glide); `Look`, `Optics`, `Lens` and `BackdropFrame` remain from the glass look and draw nothing now.
-`ui/Nova.kt` is the app's way in, and `ui/Glass.kt` holds its own pieces (the chosen ground, the shutter, the toggle, the
-tick ring, the round button). The layout keeps the restraint of medium-format camera software: generous
-margins, big figures for the readings that matter, small labels and hairline rules.
+Type is **Futura 100**: Book for reading, Medium for numbers and what's chosen, Bold for buttons only. It's a licensed
+face, so its files are never in the repository: `.github/futura100.tar.enc` holds the four cuts locked with AES-256, and
+the build unlocks them into `app/src/main/assets/fonts/` with the `FUTURA100_KEY` secret, the same one the other Nova apps
+use; without it the APK shows **Jost**, which is free (`assets/fonts/JOST-OFL.txt`). The drawing is Nova's Android classes,
+shared with the other apps: `Theme` (colours, type, haptics, cards, buttons), `Silk`, `StageView`, `Scene` and `GlassBar`
+(the tab bar and its glide). `ui/Nova.kt` is the app's way in, `ui/Kit.kt` builds the cards, rows and switches, and
+`ui/Glass.kt` holds the app's own pieces (the scale, the round button).
 
 The launcher icon is from Nova 2's **app icon family**, as the trip planner's, SAB Monitor's, LotoLab's, Worldly's and
 the TV launcher's: a rangefinder camera drawn in one white line (3.2 dp, square ends), its viewfinder
@@ -352,8 +343,8 @@ app/src/main/java/com/fujiapp/remote/
 ├── util/                  AppLog (recorder), LogExporter (Downloads), AppSettings, PhoneLocation
 ├── CameraSession.kt       Scan → connect → pair → register → live status / features / transfers
 ├── App.kt                 Holds the session, starts the recorder, records crashes
-└── ui/                    Nova (the look's way in), Kit (view builders), Stage/Scene/Theme/GlassBar/Face
-                           (Nova's drawing, from Worldly), MainActivity, RecipeFlow (load into a slot),
+└── ui/                    Nova (the look's way in), Kit (view builders), Silk/StageView/Scene/Theme/GlassBar
+                           (Nova's drawing, from LotoLab), MainActivity, RecipeFlow (load into a slot),
                            one class per screen
 ```
 

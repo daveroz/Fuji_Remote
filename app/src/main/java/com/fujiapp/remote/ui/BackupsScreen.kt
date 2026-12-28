@@ -12,55 +12,41 @@ import java.text.DateFormat
 import java.util.Date
 
 /** Back up the camera's settings (with the C1–C7 recipes), restore them, and manage backups. */
-class BackupsScreen(private val a: MainActivity) {
-    private companion object {
-        const val CARD_PAD = 18
-    }
-
+class BackupsScreen(private val a: MainActivity) : Screen {
     private val c = a
     private val backupButton = Kit.button(c, "Back up now", icon = LineIcon.Kind.ARCHIVE) { a.askBackupName() }
-    private val count = Kit.text(c, "Backups", 28f, Nova.TEXT, bold = true)
+    private val count = Kit.figure(c, "0")
     private val progress = Kit.progress(c)
-    private val status = Kit.text(c, null, 14f, Nova.MUTED)
+    private val status = Kit.note(c)
     private val list = Kit.column(c)
-    private val empty = Kit.text(c, "No backups yet. Connect to the camera and back up its settings, or import a backup file.", 14f, Nova.MUTED)
     private var shownDone: BackupMeta? = null
     private var restoreAllowed = false
     private var items: List<BackupMeta> = emptyList()
 
-    val view: View = Kit.page(c, Kit.column(c).apply {
-        addView(Kit.row(c).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(Kit.column(c).apply {
-                addView(Kit.label(c, "Backups", Nova.MUTED, 10f))
-                addView(count, Kit.lp(top = Nova.dpi(c, 8)))
-            }, Kit.lp(0, weight = 1f))
-            addView(Kit.button(c, "Import", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { a.pickBackupToImport() }.apply {
-                minHeight = Nova.dpi(c, 42)
-                setPadding(Nova.dpi(c, 16), 0, Nova.dpi(c, 18), 0)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Nova.sp(10f))
-            }, Kit.lp(Kit.WRAP))
-        }, Kit.lp(top = Nova.dpi(c, 12)))
+    override val seam: View = Kit.card(c).apply {
+        addView(Kit.label(c, "Backups on this phone"))
+        addView(count, Kit.lp(top = Nova.dpi(c, 8)))
+        addView(status, Kit.lp(top = Nova.dpi(c, 8)))
+        addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(Kit.buttons(c, backupButton, Kit.button(c, "Import", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { a.pickBackupToImport() }), Kit.lp(top = Nova.dpi(c, 16)))
+    }
+
+    override val page = Kit.page(c, Kit.column(c).apply {
+        addView(seam)
+        addView(list)
         addView(
-            Kit.text(
+            Kit.note(
                 c,
                 "A backup is the camera's own settings file: every setting, including your C1–C7 custom " +
                     "settings with your film-simulation recipes. Restoring puts all of them back, onto the same model.",
-                13f, Nova.MUTED,
             ),
-            Kit.lp(top = Nova.dpi(c, 12)),
+            Kit.lp(top = Nova.dpi(c, 16)),
         )
-        addView(backupButton, Kit.lp(top = Nova.dpi(c, 18)))
-        addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
-        addView(status, Kit.lp(top = Nova.dpi(c, 10)))
-        addView(empty, Kit.lp(top = Nova.dpi(c, 16)))
-        addView(list, Kit.lp(top = Nova.dpi(c, 14)))
     })
 
     fun refreshList() {
         items = a.session.store.list()
-        count.text = if (items.isEmpty()) "None saved" else "${items.size} saved"
-        empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        count.text = items.size.toString()
         drawList()
     }
 
@@ -85,7 +71,7 @@ class BackupsScreen(private val a: MainActivity) {
             backup is BackupState.Running -> "Receiving backup… ${Formatter.formatShortFileSize(c, backup.bytes.toLong())}"
             backup is BackupState.Done -> "Saved \"${backup.meta.name}\" (${Formatter.formatShortFileSize(c, backup.meta.size.toLong())})"
             backup is BackupState.Failed -> "Backup failed: ${backup.message}"
-            connected == null -> "Connect to the camera to back up or restore."
+            connected == null -> if (items.isEmpty()) "Connect to the camera to back up its settings, or import a backup file." else "Connect to the camera to back up or restore."
             !connected.capabilities.backup -> "This camera doesn't offer a settings backup over Bluetooth."
             else -> null
         }
@@ -109,50 +95,38 @@ class BackupsScreen(private val a: MainActivity) {
         val times = DateFormat.getTimeInstance(DateFormat.SHORT)
         val months = java.text.SimpleDateFormat("MMM", java.util.Locale.getDefault())
         val dayOfMonth = java.text.SimpleDateFormat("dd", java.util.Locale.getDefault())
-        // Each backup as a ticket: the date set large on the left, what and when beside it, a
-        // tear line, the recipes inside as chips, then restoring it.
-        for ((n, meta) in items.withIndex()) {
+        // Each backup: its date, what it's called and holds, the recipes inside, then what to do with it.
+        for (meta in items) {
             val saved = Date(meta.savedAt)
-            list.addView(Kit.column(c).apply {
+            list.addView(Kit.card(c).apply {
                 contentDescription = DateFormat.getDateInstance(DateFormat.MEDIUM).format(saved)
-                background = Nova.glass(c, Layouts.CARD_RADIUS)
-                setPadding(Nova.dpi(c, CARD_PAD), Nova.dpi(c, 16), Nova.dpi(c, CARD_PAD), Nova.dpi(c, 16))
                 addView(Kit.row(c).apply {
-                    gravity = Gravity.CENTER_VERTICAL
                     addView(Kit.column(c).apply {
                         gravity = Gravity.CENTER_HORIZONTAL
-                        addView(Kit.figure(c, dayOfMonth.format(saved), 26f))
-                        addView(Kit.label(c, months.format(saved), Nova.DIM, 8f), Kit.lp(Kit.WRAP, top = Nova.dpi(c, 4)))
-                    }, LinearLayout.LayoutParams(Nova.dpi(c, 50), Kit.WRAP).apply { marginEnd = Nova.dpi(c, 12) })
+                        addView(Kit.figure(c, dayOfMonth.format(saved), Nova.SUB).apply { gravity = Gravity.CENTER })
+                        addView(Kit.label(c, months.format(saved)).apply { gravity = Gravity.CENTER }, Kit.lp(top = Nova.dpi(c, 4)))
+                    }, LinearLayout.LayoutParams(Nova.dpi(c, 36), Kit.WRAP).apply { marginEnd = Nova.dpi(c, 12) })
                     addView(Kit.column(c).apply {
-                        addView(Kit.text(c, meta.name, 15f, Nova.TEXT).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-                        addView(Kit.label(c, listOf(times.format(saved), Formatter.formatShortFileSize(c, meta.size.toLong()), meta.cameraModel.ifBlank { null }, meta.firmware.ifBlank { null }?.let { "fw $it" })
-                            .filterNotNull().joinToString(" · "), Nova.DIM, 8f).apply { maxLines = 1 }, Kit.lp(top = Nova.dpi(c, 6)))
+                        addView(Kit.text(c, meta.name, Nova.NAME).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                        addView(Kit.text(c, listOf(times.format(saved), meta.cameraModel.ifBlank { null }, meta.firmware.ifBlank { null }?.let { "firmware $it" })
+                            .filterNotNull().joinToString(" · "), Nova.NOTE, Nova.MUTED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, Kit.lp(top = Nova.dpi(c, 2)))
                     }, Kit.lp(0, weight = 1f))
-                    addView(Kit.iconButton(c, LineIcon.Kind.SHARE, "Share", 40) { a.shareBackup(meta) }, LinearLayout.LayoutParams(Nova.dpi(c, 40), Nova.dpi(c, 40)).apply { marginStart = Nova.dpi(c, 8) })
-                    addView(Kit.iconButton(c, LineIcon.Kind.TRASH, "Delete", 40) { a.confirmDelete(meta) }, LinearLayout.LayoutParams(Nova.dpi(c, 40), Nova.dpi(c, 40)).apply { marginStart = Nova.dpi(c, 8) })
-                })
-                addView(TicketDivider(c), LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 18)).apply {
-                    topMargin = Nova.dpi(c, 14)
-                    marginStart = -Nova.dpi(c, CARD_PAD)
-                    marginEnd = -Nova.dpi(c, CARD_PAD)
                 })
                 val recipes = a.session.store.settings(meta)?.customSlots.orEmpty().filter { it.name.isNotBlank() }
-                addView(FlowLayout(c, Nova.dpi(c, 6), Nova.dpi(c, 6)).apply {
-                    if (recipes.isEmpty()) addView(Kit.label(c, "No custom recipes", Nova.DIM, 8f))
-                    recipes.forEach { r ->
-                        addView(Kit.label(c, "${r.label} ${r.name}", Nova.TEXT_SOFT, 8f).apply {
-                            gravity = Gravity.CENTER
-                            minHeight = Nova.dpi(c, 26)
-                            setPadding(Nova.dpi(c, 10), 0, Nova.dpi(c, 10), 0)
-                            background = Nova.glass(c, 8f, Nova.Tone.WELL)
-                        })
-                    }
-                }, Kit.lp(top = Nova.dpi(c, 12)))
-                val restore = Kit.button(c, "Restore to the camera", Kit.Style.SECONDARY, LineIcon.Kind.UPLOAD) { a.confirmRestore(meta) }
+                addView(
+                    if (recipes.isEmpty()) Kit.text(c, "No custom recipes", Nova.NOTE, Nova.MUTED) else Tags(c, recipes.map { "${it.label}  ${Tags.calm(it.name)}" }),
+                    Kit.lp(top = Nova.dpi(c, 12)),
+                )
+                val restore = Kit.button(c, "Restore", Kit.Style.SECONDARY, LineIcon.Kind.UPLOAD) { a.confirmRestore(meta) }
                 Kit.setEnabled(restore, restoreAllowed)
-                addView(restore, Kit.lp(top = Nova.dpi(c, 14)))
-            }, Kit.lp(bottom = Nova.dpi(c, 12)))
+                addView(Kit.row(c).apply {
+                    addView(restore, Kit.lp(0, weight = 1f))
+                    addView(Kit.iconButton(c, LineIcon.Kind.SHARE, "Share") { a.shareBackup(meta) }.gap())
+                    addView(Kit.iconButton(c, LineIcon.Kind.TRASH, "Delete") { a.confirmDelete(meta) }.gap())
+                }, Kit.lp(top = Nova.dpi(c, 12)))
+            }, Kit.lp(top = Nova.dpi(c, 12)))
         }
     }
+
+    private fun View.gap() = apply { (layoutParams as LinearLayout.LayoutParams).marginStart = Nova.dpi(c, 8) }
 }

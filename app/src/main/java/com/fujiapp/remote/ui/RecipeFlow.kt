@@ -342,7 +342,7 @@ class RecipeFlow(private val a: MainActivity) {
     private fun showProgress(message: String) {
         dismissProgress()
         val c = a
-        val text = Kit.text(c, message, 15f, Nova.TEXT)
+        val text = Kit.note(c, message, Nova.TEXT)
         val bar = Kit.progress(c).apply { visibility = View.VISIBLE }
         val box = Kit.column(c).apply {
             val pad = Nova.dpi(c, 24)

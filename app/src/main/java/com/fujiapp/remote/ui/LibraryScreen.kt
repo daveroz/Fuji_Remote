@@ -1,11 +1,12 @@
 package com.fujiapp.remote.ui
 
 import android.view.View
+import android.widget.FrameLayout
 import com.fujiapp.remote.recipe.LibraryRecipe
 import com.fujiapp.remote.recipe.RecipeLibrary
 
 /** Recipes after film stocks and films, plus the ones made in the Lab. */
-class LibraryScreen(private val a: MainActivity) {
+class LibraryScreen(private val a: MainActivity) : Screen {
     private val c = a
     private val groups = listOf(null, LibraryRecipe.Group.FILM, LibraryRecipe.Group.CINEMA, LibraryRecipe.Group.MINE)
     private var group: LibraryRecipe.Group? = null
@@ -22,20 +23,22 @@ class LibraryScreen(private val a: MainActivity) {
     private val list = Kit.column(c)
     private val expanded = HashSet<String>()
 
-    val view: View = Kit.page(c, Kit.column(c).apply {
-        addView(Kit.label(c, "Library", Nova.DIM), Kit.lp(top = Nova.dpi(c, 4)))
-        addView(Kit.text(c, "Film and cinema", 30f), Kit.lp(top = Nova.dpi(c, 12)))
+    /** Where the switch between the three sections stands. */
+    val above = FrameLayout(c)
+    override val seam: View get() = filter.view
+
+    override val page = Kit.page(c, Kit.column(c).apply {
+        addView(above)
+        addView(filter.view, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(list)
         addView(
-            Kit.text(
+            Kit.note(
                 c,
-                "Recipes written for this app from the way each film stock and each film handles color: skin, skies, greens, contrast and grain. " +
-                    "Try one in the Lab, or load it into one of the camera's slots.",
-                14f, Nova.MUTED,
+                "Recipes written for this app from the way each film stock and each film handles color: skin, skies, greens, contrast " +
+                    "and grain. Try one in the Lab, or load it into one of the camera's slots.",
             ),
-            Kit.lp(top = Nova.dpi(c, 12)),
+            Kit.lp(top = Nova.dpi(c, 16)),
         )
-        addView(filter.view, Kit.lp(top = Nova.dpi(c, 18)))
-        addView(list, Kit.lp(top = Nova.dpi(c, 8)))
     })
 
     init {
@@ -47,61 +50,54 @@ class LibraryScreen(private val a: MainActivity) {
         val items = (RecipeLibrary.all + a.myRecipes.list()).filter { group == null || it.group == group }
         list.removeAllViews()
         if (items.isEmpty()) {
-            list.addView(Kit.text(c, "Nothing here yet. Recipes you save in the Lab show up here.", 14f, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 16)))
+            list.addView(Kit.note(c, "Nothing here yet. Recipes you save in the Lab show up here."), Kit.lp(top = Nova.dpi(c, 16)))
             return
         }
         var lastGroup: LibraryRecipe.Group? = null
-        for (item in items) {
-            if (group == null && item.group != lastGroup) {
+        for ((i, item) in items.withIndex()) {
+            val named = group == null && item.group != lastGroup
+            if (named) {
                 list.addView(Kit.sectionTitle(c, item.group.label))
                 lastGroup = item.group
             }
-            list.addView(card(item), Kit.lp(bottom = Nova.dpi(c, 12)))
+            list.addView(card(item), Kit.lp(top = if (named) 0 else Nova.dpi(c, if (i == 0) 16 else 12)))
         }
     }
 
-    /** A recipe as a ticket: its palette, name and source, the film and range as fields, a tear line, then actions. */
-    private fun card(item: LibraryRecipe): View = Kit.panel(c, padH = CARD_PAD, padV = 18).apply {
+    /** A recipe: its palette, its name and film simulation, what the look is, then what to do with it. */
+    private fun card(item: LibraryRecipe): View = Kit.card(c).apply {
         val open = item.id in expanded
-        if (item.palette.isNotEmpty()) addView(Kit.palette(c, item.palette), Kit.lp(bottom = Nova.dpi(c, 14)))
-        addView(Kit.text(c, item.title, 18f, Nova.TEXT, bold = true))
-        addView(Kit.label(c, item.source, Nova.DIM, 10f), Kit.lp(top = Nova.dpi(c, 6)))
-        addView(Kit.row(c).apply {
-            addView(Layouts.field(c, "FILM SIMULATION", item.recipe.filmSim.label), Kit.lp(0, weight = 1.4f))
-            addView(Layouts.field(c, "DYNAMIC RANGE", item.recipe.dynamicRange.label, end = true), Kit.lp(0, weight = 1f))
-        }, Kit.lp(top = Nova.dpi(c, 14)))
-        if (item.look.isNotBlank()) addView(Kit.text(c, item.look, 14f, Nova.TEXT_SOFT), Kit.lp(top = Nova.dpi(c, 12)))
+        if (item.palette.isNotEmpty()) addView(Kit.palette(c, item.palette), Kit.lp(bottom = Nova.dpi(c, 12)))
+        addView(Kit.text(c, item.title, Nova.NAME))
+        addView(Tags(c, listOf(item.recipe.filmSim.label, item.recipe.dynamicRange.label)), Kit.lp(top = Nova.dpi(c, 8)))
+        if (item.look.isNotBlank()) addView(Kit.note(c, item.look, Nova.TEXT_SOFT), Kit.lp(top = Nova.dpi(c, 12)))
         if (open) {
-            addView(Kit.hairline(c), Kit.lp(top = Nova.dpi(c, 14)))
-            addView(Layouts.fieldGrid(c, item.recipe.rows()))
+            addView(Kit.hairline(c), Kit.lp(top = Nova.dpi(c, 12)))
+            // the film simulation and the range are said above
+            addView(Layouts.fieldGrid(c, item.recipe.rows().filter { it.first != "Film simulation" && it.first != "Dynamic range" }))
+            addView(Kit.hairline(c))
+            addView(Kit.label(c, "After"), Kit.lp(top = Nova.dpi(c, 12)))
+            addView(Kit.note(c, item.source, Nova.TEXT_SOFT), Kit.lp(top = Nova.dpi(c, 4)))
             if (item.how.isNotBlank()) {
-                addView(Kit.label(c, "How it gets there", Nova.MUTED, 10f), Kit.lp(top = Nova.dpi(c, 14)))
-                addView(Kit.text(c, item.how, 14f, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 6)))
+                addView(Kit.label(c, "How it gets there"), Kit.lp(top = Nova.dpi(c, 12)))
+                addView(Kit.note(c, item.how, Nova.TEXT_SOFT), Kit.lp(top = Nova.dpi(c, 4)))
             }
             if (item.tips.isNotBlank()) {
-                addView(Kit.label(c, "Shooting it", Nova.MUTED, 10f), Kit.lp(top = Nova.dpi(c, 14)))
-                addView(Kit.text(c, item.tips, 14f, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 6)))
+                addView(Kit.label(c, "Shooting it"), Kit.lp(top = Nova.dpi(c, 12)))
+                addView(Kit.note(c, item.tips, Nova.TEXT_SOFT), Kit.lp(top = Nova.dpi(c, 4)))
             }
         }
-        addView(TicketDivider(c), android.widget.LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 18)).apply {
-            topMargin = Nova.dpi(c, 14)
-            marginStart = -Nova.dpi(c, CARD_PAD)
-            marginEnd = -Nova.dpi(c, CARD_PAD)
-        })
-        addView(Kit.row(c).apply {
-            addView(Kit.button(c, if (open) "Less" else "Details", Kit.Style.QUIET) {
+        addView(Kit.buttons(
+            c,
+            Kit.button(c, "Load", icon = LineIcon.Kind.UPLOAD) { a.recipeFlow.load(item.recipe) },
+            Kit.button(c, "Lab", Kit.Style.SECONDARY, LineIcon.Kind.LAB) { a.recipeFlow.openInLab(item.recipe) },
+            Kit.button(c, if (open) "Less" else "Details", Kit.Style.SECONDARY) {
                 if (!expanded.remove(item.id)) expanded.add(item.id)
                 refresh()
-            }, Kit.lp(Kit.WRAP))
-            addView(Kit.button(c, "Lab", Kit.Style.SECONDARY, LineIcon.Kind.LAB) { a.recipeFlow.openInLab(item.recipe) }, Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 8) })
-            addView(Kit.button(c, "Load", icon = LineIcon.Kind.UPLOAD) { a.recipeFlow.load(item.recipe) }, Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 8) })
-        }, Kit.lp(top = Nova.dpi(c, 14)))
+            },
+        ), Kit.lp(top = Nova.dpi(c, 12)))
         if (item.group == LibraryRecipe.Group.MINE) {
-            addView(Kit.button(c, "Delete", Kit.Style.QUIET, LineIcon.Kind.TRASH) { a.recipeFlow.deleteMine(item) }, Kit.lp(top = Nova.dpi(c, 6)))
+            addView(Kit.button(c, "Delete", Kit.Style.QUIET, LineIcon.Kind.TRASH) { a.recipeFlow.deleteMine(item) }, Kit.lp(top = Nova.dpi(c, 4)))
         }
-    }
-
-    private companion object {
-        const val CARD_PAD = 18
     }
 }

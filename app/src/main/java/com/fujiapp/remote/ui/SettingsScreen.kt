@@ -7,7 +7,7 @@ import com.fujiapp.remote.ble.FujiGatt
 import com.fujiapp.remote.util.AppLog
 
 /** The app's own settings, the camera's Bluetooth settings, and the log. */
-class SettingsScreen(private val a: MainActivity) {
+class SettingsScreen(private val a: MainActivity) : Screen {
     private val c = a
 
     private val syncTime: Kit.Toggle = Kit.Toggle(
@@ -29,55 +29,49 @@ class SettingsScreen(private val a: MainActivity) {
     private val intervalChips = Kit.Chips(c, intervals.map { if (it < 60) "${it}s" else "${it / 60}m" }) { i ->
         a.session.setCameraLocationInterval(intervals[i])
     }
-    private val connectWhileOff = Kit.Toggle(c, "Connect while power off", "The camera keeps Bluetooth on in standby, so the app can reach it while it's off.", LineIcon.Kind.POWER) { on ->
+    private val connectWhileOff = Kit.Toggle(c, "Connect while off", "The camera keeps Bluetooth on in standby, so the app can reach it while it's off.", LineIcon.Kind.POWER) { on ->
         a.session.setCameraConnectWhileOff(on)
     }
-    private val cameraNote = Kit.text(c, null, 13f, Nova.MUTED)
+    private val cameraNote = Kit.note(c)
     private val cameraPanel = Kit.panel(c)
 
-    val view: View = Kit.page(c, Kit.column(c).apply {
-        addView(Kit.label(c, "Preferences", Nova.MUTED, 10f), Kit.lp(top = Nova.dpi(c, 12)))
-        addView(Kit.text(c, "Settings", 28f, Nova.TEXT, bold = true), Kit.lp(top = Nova.dpi(c, 8)))
+    override val seam: View = Kit.panel(c).apply { addView(syncTime.view) }
 
-        addView(Kit.sectionTitle(c, "In this app"))
-        addView(Kit.panel(c).apply {
-            addView(syncTime.view)
-        })
+    override val page = Kit.page(c, Kit.column(c).apply {
+        addView(seam)
 
         addView(Kit.sectionTitle(c, "On the camera"))
         addView(cameraPanel.apply {
             addView(locationSync.view)
             addView(Kit.hairline(c))
             addView(Kit.column(c).apply {
-                setPadding(0, Nova.dpi(c, 14), 0, Nova.dpi(c, 14))
+                setPadding(0, Nova.dpi(c, 16), 0, Nova.dpi(c, 16))
                 addView(Kit.row(c).apply {
-                    addView(Kit.iconSquare(c, LineIcon.Kind.REFRESH))
-                    addView(Kit.column(c).apply {
-                        addView(Kit.text(c, "Location interval", 15f))
-                        addView(Kit.text(c, "How often the camera asks for the location.", 12f, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 5)))
-                    }, Kit.lp(0, weight = 1f))
+                    addView(Kit.rowIcon(c, LineIcon.Kind.REFRESH))
+                    addView(Kit.text(c, "Location interval", Nova.NAME), Kit.lp(0, weight = 1f))
                 })
                 addView(intervalChips.view, Kit.lp(top = Nova.dpi(c, 12)))
             })
             addView(Kit.hairline(c))
             addView(connectWhileOff.view)
         })
-        addView(cameraNote, Kit.lp(top = Nova.dpi(c, 10)))
+        addView(cameraNote, Kit.lp(top = Nova.dpi(c, 12)))
 
         addView(Kit.sectionTitle(c, "Log"))
-        addView(
-            Kit.text(
-                c,
-                "The app records what it does with the camera, including every Bluetooth exchange and error. " +
-                    "If something looks off, save the log and send it. It holds no locations or passwords.",
-                13f, Nova.MUTED,
+        addView(Kit.card(c).apply {
+            addView(
+                Kit.note(
+                    c,
+                    "The app records what it does with the camera, including every Bluetooth exchange and error. " +
+                        "If something looks off, save the log and send it. It holds no locations or passwords.",
+                )
             )
-        )
-        addView(Kit.row(c).apply {
-            addView(Kit.button(c, "Save", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { a.saveLog() }.apply { contentDescription = "Save the log to Downloads" }, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 10) })
-            addView(Kit.button(c, "Share", Kit.Style.SECONDARY, LineIcon.Kind.SHARE) { a.shareLog() }, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 10) })
-            addView(Kit.iconButton(c, LineIcon.Kind.TRASH, "Clear the log", 52) { a.confirmClearLog() })
-        }, Kit.lp(top = Nova.dpi(c, 16)))
+            addView(Kit.row(c).apply {
+                addView(Kit.button(c, "Save", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { a.saveLog() }.apply { contentDescription = "Save the log to Downloads" }, Kit.lp(0, weight = 1f))
+                addView(Kit.button(c, "Share", Kit.Style.SECONDARY, LineIcon.Kind.SHARE) { a.shareLog() }, Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 8) })
+                addView(Kit.iconButton(c, LineIcon.Kind.TRASH, "Clear the log") { a.confirmClearLog() }.apply { (layoutParams as android.widget.LinearLayout.LayoutParams).marginStart = Nova.dpi(c, 8) })
+            }, Kit.lp(top = Nova.dpi(c, 16)))
+        })
 
         addView(Kit.sectionTitle(c, "About"))
         addView(Kit.panel(c).apply {
