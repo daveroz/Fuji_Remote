@@ -192,10 +192,9 @@ shared with the other apps: `Theme` (colours, type, haptics, cards, buttons), `S
 (the tab bar and its glide). `ui/Nova.kt` is the app's way in, `ui/Kit.kt` builds the cards, rows and switches, and
 `ui/Glass.kt` holds the app's own pieces (the scale, the round button).
 
-The launcher icon is from Nova 2's **app icon family**, as the trip planner's, SAB Monitor's, LotoLab's, Worldly's and
-the TV launcher's: a rangefinder camera drawn in one white line (3.2 dp, square ends), its viewfinder
-window solid, on the family's light in green. `python3 assets/make_icon.py` draws it (with
-`assets/app_icon.py`, copied from `Nova_Visuals`), along with its themed-icon silhouette.
+The launcher icon follows Nova's rules for an app with colours of its own (`Nova_Visuals`, chapter 16): a lens's
+**aperture**, six solid blades in sage that fades to rose, on the page's wine with faint lines like the silk's folds.
+`python3 assets/make_icon.py` draws it, along with its themed-icon silhouette.
 
 ---
 
