@@ -189,7 +189,7 @@ the build unlocks them into `app/src/main/assets/fonts/` with the `FUTURA100_KEY
 use; without it the APK shows **Jost**, which is free (`assets/fonts/JOST-OFL.txt`). The drawing is Nova's Android classes,
 shared with the other apps: `Theme` (colours, type, haptics, cards, buttons), `Silk`, `StageView`, `Scene` and `GlassBar`
 (the tab bar and its glide). `ui/Nova.kt` is the app's way in, `ui/Kit.kt` builds the cards, rows and switches, and
-`ui/Glass.kt` holds the app's own pieces (the shutter, the tick ring, the round button).
+`ui/Glass.kt` holds the app's own pieces (the scale, the round button).
 
 The launcher icon is from Nova 2's **app icon family**, as the trip planner's, SAB Monitor's, LotoLab's, Worldly's and
 the TV launcher's: a rangefinder camera drawn in one white line (3.2 dp, square ends), its viewfinder

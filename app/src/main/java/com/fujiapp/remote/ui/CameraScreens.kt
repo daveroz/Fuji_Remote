@@ -163,14 +163,17 @@ class StatusScreen(private val a: MainActivity) : Screen {
     private val head = CameraHead(c)
     private val strip = FrameLayout(c)
     private val sections = Kit.column(c)
+    private val releaseName = Kit.text(c, "", Nova.NAME)
+    private val releaseHint = Kit.text(c, "", Nova.NOTE, Nova.MUTED)
+    private val shutter = shutterKey()
     private val release: View = Kit.card(c).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         addView(Kit.column(c).apply {
-            addView(Kit.text(c, "Remote release", Nova.NAME))
-            addView(Kit.text(c, "Hold to focus, let go to shoot.", Nova.NOTE, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 2)))
-        }, Kit.lp(0, weight = 1f))
-        addView(shutterButton(), LinearLayout.LayoutParams(Nova.dpi(c, 64), Nova.dpi(c, 64)))
+            addView(releaseName)
+            addView(releaseHint, Kit.lp(top = Nova.dpi(c, 2)))
+        }, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 12) })
+        addView(shutter, LinearLayout.LayoutParams(Nova.dpi(c, 104), Nova.dpi(c, 44)))
     }
 
     /** The camera: its name, and what's looked at most. */
@@ -195,6 +198,10 @@ class StatusScreen(private val a: MainActivity) : Screen {
     })
 
     private var shown: Pair<ConnState.Connected, VitalsState>? = null
+
+    init {
+        hold(false)
+    }
 
     fun render(state: ConnState.Connected, vitals: VitalsState) {
         // Render runs on every change anywhere in the app (transfer progress too); only rebuild
@@ -245,35 +252,39 @@ class StatusScreen(private val a: MainActivity) : Screen {
         }
     }
 
-    /** A round shutter: a disc in the accent inside a thin ring, darker while held. Half press on touch, full press on release. */
+    /** The shutter: half press on touch, full press on release; a finger that slides off it lets go without a picture. */
     @SuppressLint("ClickableViewAccessibility")
-    private fun shutterButton(): View {
-        val ring = ShutterDrawable(c)
-        val held = ShutterDrawable(c, pressed = true)
-        return View(c).apply {
-            background = ring
-            contentDescription = "Shutter"
-            setOnTouchListener { v, e ->
-                when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        v.background = held
-                        v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                        a.session.shutterPress()
-                    }
-                    MotionEvent.ACTION_UP -> {
-                        v.background = ring
-                        val inside = e.x in 0f..v.width.toFloat() && e.y in 0f..v.height.toFloat()
-                        a.session.shutterRelease(shoot = inside)
-                        if (inside) v.performClick()
-                    }
-                    MotionEvent.ACTION_CANCEL -> {
-                        v.background = ring
-                        a.session.shutterRelease(shoot = false)
-                    }
+    private fun shutterKey(): android.widget.TextView = Kit.key(c, "Shoot", LineIcon.Kind.FOCUS).apply {
+        contentDescription = "Shutter"
+        setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    hold(true)
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                    a.session.shutterPress()
                 }
-                true
+                MotionEvent.ACTION_UP -> {
+                    hold(false)
+                    val inside = e.x in 0f..v.width.toFloat() && e.y in 0f..v.height.toFloat()
+                    a.session.shutterRelease(shoot = inside)
+                    if (inside) v.performClick()
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    hold(false)
+                    a.session.shutterRelease(shoot = false)
+                }
             }
+            true
         }
+    }
+
+    private fun hold(on: Boolean) {
+        shutter.isPressed = on
+        // the page mustn't take the finger for a scroll: that would let go of the focus
+        shutter.parent?.requestDisallowInterceptTouchEvent(on)
+        shutter.text = if (on) "Let go" else "Shoot"
+        releaseName.text = if (on) "Focusing" else "Remote release"
+        releaseHint.text = if (on) "Let go to shoot." else "Hold to focus, let go to shoot."
     }
 
     private companion object {

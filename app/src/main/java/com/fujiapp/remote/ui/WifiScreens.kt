@@ -251,8 +251,8 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         }, Kit.lp(top = Nova.dpi(c, 12)))
         addView(Layouts.tileRow(c, listOf(filmTile, wbTile, flashTile, timerTile, isoTile)), Kit.lp(top = Nova.dpi(c, 12)))
         addView(Kit.row(c).apply {
-            addView(focusButton, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 16) })
-            addView(shutterButton, LinearLayout.LayoutParams(Nova.dpi(c, SHUTTER_DP), Nova.dpi(c, SHUTTER_DP)))
+            addView(focusButton, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 8) })
+            addView(shutterButton, Kit.lp(0, weight = 1f))
         }, Kit.lp(top = Nova.dpi(c, 12)))
     })
 
@@ -311,15 +311,7 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         }
     }
 
-    private fun shutter(): View = View(c).apply {
-        background = Nova.pressable(ShutterDrawable(c), ShutterDrawable(c, pressed = true))
-        contentDescription = "Take a picture"
-        isClickable = true
-        setOnClickListener {
-            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            a.wifi.shoot()
-        }
-    }
+    private fun shutter(): View = Kit.button(c, "Shutter", icon = LineIcon.Kind.SHOTS) { a.wifi.shoot() }.apply { contentDescription = "Take a picture" }
 
     /** Where a tap lands on the picture itself (0–1 across and down), or null outside it. */
     private fun imagePoint(x: Float, y: Float): Pair<Float, Float>? {
@@ -375,7 +367,7 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         status.text = when (phase) {
             is WifiPhase.Working -> phase.message
             is WifiPhase.Failed -> "Couldn't connect: ${phase.message}"
-            WifiPhase.Remote -> w.note.value ?: "Tap the picture to focus there, the round button to shoot."
+            WifiPhase.Remote -> w.note.value ?: "Tap the picture to focus there, Shutter to shoot."
             else -> "Not connected."
         }
         status.setTextColor(if (phase is WifiPhase.Failed) Nova.AMBER else Nova.MUTED)
@@ -402,7 +394,7 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         saving.isVisible = capturing
         shutterButton.alpha = if (capturing) 0.4f else 1f
         val focused = w.focused.value
-        focusButton.text = if (focused) "Let go of focus" else "Focus"
+        focusButton.text = if (focused) "Let go" else "Focus"
         if (focused) marker.alpha = 1f else if (!ready) marker.isVisible = false
         val r = w.readings.value
         if (r != shownReadings) {
@@ -427,7 +419,6 @@ class RemoteScreen(private val a: MainActivity) : Screen {
     private companion object {
         const val MARKER_DP = 44
         const val FRAME_PAD_DP = 4
-        const val SHUTTER_DP = 72
     }
 }
 

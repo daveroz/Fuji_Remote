@@ -34,35 +34,6 @@ class LedDrawable(var color: Int) : Drawable() {
 }
 
 /**
- * The shutter: the page's main action, so the round button filled in the accent, inside a thin ring at the view's
- * edge, filling its bounds. Pressed, the disc is darker; busy, the caller fades it.
- */
-class ShutterDrawable(context: Context, private val pressed: Boolean = false) : Drawable() {
-    private val d = context.resources.displayMetrics.density
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = max(1f, Math.round(d).toFloat())
-        color = Nova.BORDER_STRONG
-    }
-    private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (pressed) Theme.FILL_DOWN else Theme.FILL }
-
-    override fun draw(canvas: Canvas) {
-        val b = bounds
-        if (b.width() <= 0 || b.height() <= 0) return
-        val cx = b.exactCenterX()
-        val cy = b.exactCenterY()
-        val outer = min(b.width(), b.height()) / 2f
-        canvas.drawCircle(cx, cy, outer - ring.strokeWidth / 2, ring)
-        canvas.drawCircle(cx, cy, outer * 0.8f, disc)
-    }
-
-    override fun setAlpha(alpha: Int) = Unit
-    override fun setColorFilter(colorFilter: ColorFilter?) = Unit
-    @Deprecated("Deprecated in Java")
-    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
-}
-
-/**
  * Nova's scale: how much of a limit is used. A ruler across the card, a tick for every 2%, longer at every 10%; the ones used
  * are lit in the accent, brightest where the scale starts, and a thin light line marks the value. Under it, where it starts,
  * its middle and its end. The line slides to its place as the chart comes in, landing with the page.

@@ -276,6 +276,23 @@ object Kit {
         }
     }
 
+    /** A switch of one piece, for an action beside words in a card: the piece in the accent in its track, darker while it's held. */
+    fun key(c: Context, title: String, icon: LineIcon.Kind): TextView = Centred(c).apply {
+        fun piece(fill: Int) = android.graphics.drawable.LayerDrawable(
+            arrayOf(Nova.box(c, Nova.RAISED, Nova.CURVE.toFloat()), Nova.box(c, fill, (Nova.CURVE - 4).toFloat())),
+        ).apply { Nova.dpi(c, 4).let { setLayerInset(1, it, it, it, it) } }
+        text = title
+        typeface = Nova.medium(c)
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Nova.px(c, Nova.NOTE))
+        setTextColor(Nova.TEXT)
+        maxLines = 1
+        val size = Nova.dpi(c, 16)
+        setCompoundDrawablesRelative(IconDrawable(icon, Nova.TEXT, c).apply { setBounds(0, 0, size, size) }, null, null, null)
+        compoundDrawablePadding = Nova.dpi(c, 8)
+        gravity = Gravity.CENTER
+        background = Nova.pressable(piece(Theme.FILL), piece(Theme.FILL_DOWN))
+    }
+
     /**
      * A choice of a few, Nova's switch: words in a track, the chosen one's piece lighter, its word in ecru ([SegmentTrack]); a page's
      * [leading] one has its piece in the accent. Tap a word or swipe across; a change ticks.
