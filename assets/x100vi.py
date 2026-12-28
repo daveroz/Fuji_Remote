@@ -1,6 +1,7 @@
-"""The X100VI of the Camera tab: the camera from the front in flat pieces, silver, its glass in the background's wine.
+"""The X100VI of the Camera tab: the camera from the front in flat pieces, silver, its glass in the background's wine; and
+in two dark tones, for while it isn't connected.
 
-    python3 assets/x100vi.py        writes app/src/main/res/drawable/x100vi.xml
+    python3 assets/x100vi.py        writes app/src/main/res/drawable/x100vi.xml and x100vi_off.xml
 """
 import os
 
@@ -40,7 +41,9 @@ def vector(p):
      f'    <group android:translateX="{-x}" android:translateY="{-y}">\n'+''.join(f'        <path android:fillColor="{f}" android:fillType="evenOdd" android:pathData="{d}" />\n' for d,f in shapes(*p))+'    </group>\n</vector>\n')
 # metal, lines (the card's own colour), leather, glass, the light in the glass
 SILVER = ('#CFC7B9', '#150D0D', '#2C2323', '#5A2533', '#F0EFE0')
+OFF = ('#4A3F3F', '#150D0D', '#2C2323', '#3A3030', '#6B5F5E')
 
 if __name__ == '__main__':
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    open(os.path.join(root, 'app/src/main/res/drawable/x100vi.xml'), 'w').write(vector(SILVER))
+    for name, tones in (('x100vi', SILVER), ('x100vi_off', OFF)):
+        open(os.path.join(root, f'app/src/main/res/drawable/{name}.xml'), 'w').write(vector(tones))
