@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Nova, the driver display (see ui/Nova.kt): a black page, flat greys, one clay accent -->
-    <color name="night">#FF000000</color>
-    <color name="surface">#FF12110F</color>
-    <color name="surface_hi">#FF1B1A17</color>
+    <!-- The dialogs' colours: ui/Theme.java's -->
+    <color name="night">#FF040406</color>
+    <color name="surface">#FF100E15</color>
+    <color name="surface_hi">#FF15131A</color>
     <color name="text">#FFE9E0D0</color>
     <color name="muted">#FF9C958A</color>
-    <color name="ice">#FFC18B68</color>
+    <color name="accent">#FFB5A18A</color>
     <color name="ink">#FF000000</color>
 </resources>

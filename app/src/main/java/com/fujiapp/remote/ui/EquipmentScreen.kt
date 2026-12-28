@@ -12,53 +12,42 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The camera's shutter count and every usage counter it keeps: the shutter's actuations as a ring
- * of lamps lit up to the share of its rated life, like a lighting rig seen head on.
+ * The camera's shutter count and every usage counter it keeps: the shutter's actuations as a ring of ticks lit up to the share
+ * of its rated life.
  */
-class EquipmentScreen(private val a: MainActivity) {
+class EquipmentScreen(private val a: MainActivity) : Screen {
     private val c = a
     private val ring = LedRing(c)
-    private val actuations = Kit.figure(c, "—", 38f).apply {
+    private val actuations = Kit.figure(c, "—").apply {
         gravity = Gravity.CENTER
         maxLines = 1
-        Nova.autoSize(this, 20, 38)
+        Nova.autoSize(this, 20f, Nova.TOTAL)
     }
-    private val lifeText = Kit.label(c, "", Nova.MUTED, 9f).apply { gravity = Gravity.CENTER }
-    private val shotsText = Kit.text(c, "—", 20f, Nova.TEXT)
-    private val readText = Kit.text(c, "—", 13f, Nova.MUTED).apply { gravity = Gravity.END }
-    private val status = Kit.text(c, null, 13f, Nova.MUTED)
+    private val lifeText = Kit.text(c, "", Nova.NOTE, Nova.MUTED).apply { gravity = Gravity.CENTER }
+    private val figures = FrameLayout(c)
+    private val status = Kit.note(c)
     private val progress = Kit.progress(c)
     private val read = Kit.button(c, "Read from camera", Kit.Style.SECONDARY, LineIcon.Kind.REFRESH) { a.session.fetchVitals() }
     private val sections = Kit.column(c)
 
-    val view: View = Kit.page(c, Kit.column(c).apply {
-        addView(Layouts.hero(c).apply {
-            setPadding(Nova.dpi(c, 16), Nova.dpi(c, 18), Nova.dpi(c, 16), Nova.dpi(c, 16))
-            addView(FrameLayout(c).apply {
-                addView(ring, FrameLayout.LayoutParams(Nova.dpi(c, RING_DP), Nova.dpi(c, RING_DP), Gravity.CENTER))
-                addView(Kit.column(c).apply {
-                    gravity = Gravity.CENTER
-                    addView(Kit.label(c, "Actuations", Nova.DIM, 8f).apply { gravity = Gravity.CENTER })
-                    addView(actuations, LinearLayout.LayoutParams(Nova.dpi(c, RING_DP - 90), Kit.WRAP).apply { topMargin = Nova.dpi(c, 8) })
-                    addView(lifeText, Kit.lp(Kit.WRAP, top = Nova.dpi(c, 8)))
-                }, FrameLayout.LayoutParams(Kit.WRAP, Kit.WRAP, Gravity.CENTER))
-            }, Kit.lp(h = Nova.dpi(c, RING_DP)))
-            addView(Kit.hairline(c), Kit.lp(top = Nova.dpi(c, 14)))
-            addView(Kit.row(c).apply {
-                addView(Kit.column(c).apply {
-                    addView(Kit.label(c, "Shots taken", Nova.DIM, 8f))
-                    addView(shotsText, Kit.lp(top = Nova.dpi(c, 6)))
-                }, Kit.lp(0, weight = 1f))
-                addView(Kit.column(c).apply {
-                    gravity = Gravity.END
-                    addView(Kit.label(c, "Read", Nova.DIM, 8f).apply { gravity = Gravity.END })
-                    addView(readText, Kit.lp(Kit.WRAP, top = Nova.dpi(c, 8)))
-                }, Kit.lp(0, weight = 1f))
-            }, Kit.lp(top = Nova.dpi(c, 14)))
-        }, Kit.lp(top = Nova.dpi(c, 8)))
-        addView(status, Kit.lp(top = Nova.dpi(c, 16)))
-        addView(progress, Kit.lp(top = Nova.dpi(c, 10)))
-        addView(read, Kit.lp(top = Nova.dpi(c, 14)))
+    override val seam: View = Kit.card(c).apply {
+        addView(FrameLayout(c).apply {
+            addView(ring, FrameLayout.LayoutParams(Nova.dpi(c, RING_DP), Nova.dpi(c, RING_DP), Gravity.CENTER))
+            addView(Kit.column(c).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(Kit.label(c, "Actuations").apply { gravity = Gravity.CENTER })
+                addView(actuations, LinearLayout.LayoutParams(Nova.dpi(c, RING_DP - 64), Nova.dpi(c, 36)).apply { topMargin = Nova.dpi(c, 4) })
+                addView(lifeText, Kit.lp(top = Nova.dpi(c, 4)))
+            }, FrameLayout.LayoutParams(Kit.WRAP, Kit.WRAP, Gravity.CENTER))
+        }, Kit.lp(h = Nova.dpi(c, RING_DP - 24))) // the ring is open at its foot
+        addView(figures)
+        addView(status, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(read, Kit.lp(top = Nova.dpi(c, 16)))
+    }
+
+    override val page = Kit.page(c, Kit.column(c).apply {
+        addView(seam)
         addView(sections)
     })
 
@@ -76,14 +65,16 @@ class EquipmentScreen(private val a: MainActivity) {
         }
         status.visibility = if (status.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         status.setTextColor(if (vitals is VitalsState.Failed) Nova.AMBER else Nova.MUTED)
-        readText.text = if (vitals is VitalsState.Loaded) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(vitals.readAt)) else "—"
+        val readAt = (vitals as? VitalsState.Loaded)?.let { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.readAt)) }
         Kit.setEnabled(read, connected?.capabilities?.vitals == true && vitals !is VitalsState.Loading)
 
         if (shownVitals !== loaded || loaded == null) {
             shownVitals = loaded
-            showLife(loaded)
+            showLife(loaded, readAt)
             sections.removeAllViews()
-            loaded?.sections()?.forEach { sections.addView(Kit.sectionPanel(c, it)) }
+            // not what the card above already says
+            loaded?.sections()?.map { it.copy(rows = it.rows.filter { r -> r.label !in SAID }) }?.filter { it.rows.isNotEmpty() }
+                ?.forEach { sections.addView(Kit.sectionPanel(c, it)) }
         }
     }
 
@@ -91,11 +82,14 @@ class EquipmentScreen(private val a: MainActivity) {
     private var shownVitals: CameraVitals? = null
 
     /** Shutter actuations against the rated life: the ring lit to the share used, the numbers inside. */
-    private fun showLife(v: CameraVitals?) {
+    private fun showLife(v: CameraVitals?, readAt: String?) {
         val used = v?.mechanicalShutter
         val limit = v?.shutterLimit?.takeIf { it > 0 }
         actuations.text = used?.let { String.format(Locale.getDefault(), "%,d", it) } ?: "—"
-        shotsText.text = v?.totalShots?.let { String.format(Locale.getDefault(), "%,d", it) } ?: "—"
+        figures.removeAllViews()
+        if (v != null) figures.addView(
+            Layouts.figures(c, listOfNotNull("Shots taken" to (v.totalShots?.let { String.format(Locale.getDefault(), "%,d", it) } ?: "—"), readAt?.let { "Read at" to it })),
+        )
         ring.fraction = if (used != null && limit != null) used.toFloat() / limit else null
         lifeText.text = when {
             limit != null -> String.format(Locale.getDefault(), "%d%% of %,d", v.shutterLifeUsedPercent ?: 0, limit)
@@ -105,6 +99,8 @@ class EquipmentScreen(private val a: MainActivity) {
     }
 
     private companion object {
-        const val RING_DP = 248
+        const val RING_DP = 200
+        /** What the first card says, so the sections don't again. */
+        val SAID = setOf("Total shots", "Shutter actuations", "Rated shutter life")
     }
 }

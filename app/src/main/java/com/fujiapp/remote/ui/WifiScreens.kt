@@ -17,33 +17,35 @@ import com.fujiapp.remote.wifi.WifiPhase
 import kotlinx.coroutines.launch
 
 /** Browse the card and download pictures, over the camera's Wi-Fi. */
-class PhotosScreen(private val a: MainActivity) {
+class PhotosScreen(private val a: MainActivity) : Screen {
     private val c = a
-    private val status = Kit.text(c, null, 14f, Nova.MUTED)
+    private val count = Kit.figure(c, "—")
+    private val status = Kit.note(c)
     private val progress = Kit.progress(c)
     private val grid = Kit.column(c)
     private val selected = LinkedHashSet<Int>()
     // Chosen pictures are imported even if they were before (a damaged copy can be replaced);
     // "Newest 10" skips the ones already on the phone.
-    private val importSelected = Kit.button(c, "Download selected", icon = LineIcon.Kind.DOWNLOAD) { importNow(selectedPhotos(), again = true) }
+    private val importSelected = Kit.button(c, "Download", icon = LineIcon.Kind.DOWNLOAD) { importNow(selectedPhotos(), again = true) }
     private val importNewest = Kit.button(c, "Newest 10", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { importNow(a.wifi.photos.value.take(10).map { it.photo }, again = false) }
     private val more = Kit.button(c, "Load more", Kit.Style.QUIET) { a.wifi.loadMore() }
     private var shown: List<CardPhoto>? = null
 
-    val view: View = Kit.page(c, Kit.column(c).apply {
+    override val seam: View = Kit.card(c).apply {
         addView(Kit.row(c).apply {
             addView(Kit.column(c).apply {
-                addView(Kit.label(c, "Over Wi-Fi", Nova.DIM))
-                addView(Kit.text(c, "Photos", 30f), Kit.lp(top = Nova.dpi(c, 10)))
+                addView(Kit.label(c, "Pictures on the card"))
+                addView(count, Kit.lp(top = Nova.dpi(c, 8)))
             }, Kit.lp(0, weight = 1f))
             addView(Kit.iconButton(c, LineIcon.Kind.CLOSE, "Close") { a.closeCameraPage() })
-        }, Kit.lp(top = Nova.dpi(c, 4)))
-        addView(status, Kit.lp(top = Nova.dpi(c, 14)))
-        addView(progress, Kit.lp(top = Nova.dpi(c, 10)))
-        addView(Kit.row(c).apply {
-            addView(importSelected, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 10) })
-            addView(importNewest, Kit.lp(0, weight = 1f))
-        }, Kit.lp(top = Nova.dpi(c, 16)))
+        })
+        addView(status, Kit.lp(top = Nova.dpi(c, 8)))
+        addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(Kit.buttons(c, importSelected, importNewest), Kit.lp(top = Nova.dpi(c, 16)))
+    }
+
+    override val page = Kit.page(c, Kit.column(c).apply {
+        addView(seam)
         addView(grid, Kit.lp(top = Nova.dpi(c, 12)))
         addView(more, Kit.lp(top = Nova.dpi(c, 8)))
     })
@@ -69,13 +71,14 @@ class PhotosScreen(private val a: MainActivity) {
         status.text = when (phase) {
             is WifiPhase.Working -> phase.message
             is WifiPhase.Failed -> "Couldn't connect: ${phase.message}"
-            WifiPhase.Photos -> w.progress.value ?: "${w.totalOnCard} pictures on the card. Tap to select."
+            WifiPhase.Photos -> w.progress.value ?: "Tap pictures to select them."
             else -> "Not connected."
         }
         status.setTextColor(if (phase is WifiPhase.Failed) Nova.AMBER else Nova.MUTED)
         val ready = phase == WifiPhase.Photos
+        count.text = if (ready) String.format(java.util.Locale.getDefault(), "%,d", w.totalOnCard) else "—"
         Kit.setEnabled(importSelected, ready && selected.isNotEmpty())
-        importSelected.text = if (selected.isEmpty()) "Download selected" else "Download ${selected.size}"
+        importSelected.text = if (selected.isEmpty()) "Download" else "Download ${selected.size}"
         Kit.setEnabled(importNewest, ready && w.photos.value.isNotEmpty())
         more.visibility = if (ready && w.canLoadMore) View.VISIBLE else View.GONE
         val list = w.photos.value
@@ -90,24 +93,25 @@ class PhotosScreen(private val a: MainActivity) {
         list.chunked(3).forEach { rowItems ->
             grid.addView(Kit.row(c).apply {
                 rowItems.forEachIndexed { i, cp ->
-                    addView(tile(cp), LinearLayout.LayoutParams(0, Kit.WRAP, 1f).apply { if (i > 0) marginStart = Nova.dpi(c, 6) })
+                    addView(tile(cp), LinearLayout.LayoutParams(0, Kit.WRAP, 1f).apply { if (i > 0) marginStart = Nova.dpi(c, 8) })
                 }
-                repeat(3 - rowItems.size) { addView(View(c), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = Nova.dpi(c, 6) }) }
-            }, Kit.lp(bottom = Nova.dpi(c, 6)))
+                repeat(3 - rowItems.size) { addView(View(c), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = Nova.dpi(c, 8) }) }
+            }, Kit.lp(bottom = Nova.dpi(c, 8)))
         }
     }
 
     private fun tile(cp: CardPhoto): View = Kit.column(c).apply {
         val on = cp.photo.handle in selected
-        background = if (on) RaisedDrawable(c, 0f) else Nova.glass(c, 0f)
-        val inset = Nova.dpi(c, 6)
-        setPadding(inset, inset, inset, inset)
-        addView(ImageView(c).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            adjustViewBounds = false
-            if (cp.thumb != null) setImageBitmap(cp.thumb) else setBackgroundColor(Nova.SURFACE)
+        background = if (on) Nova.box(c, Nova.PICKED, Nova.CURVE.toFloat()) else Nova.card(c)
+        val inset = Nova.dpi(c, 4)
+        setPadding(inset, inset, inset, Nova.dpi(c, 8))
+        addView(RoundedFrame(c, Nova.dp(c, 8f), Nova.SURFACE).apply {
+            addView(ImageView(c).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                if (cp.thumb != null) setImageBitmap(cp.thumb)
+            }, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
         }, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 78)))
-        addView(Kit.label(c, cp.photo.name, if (cp.imported) Nova.GREEN else if (on) Nova.TEXT else Nova.DIM, 8f).apply { maxLines = 1 }, Kit.lp(top = Nova.dpi(c, 6)))
+        addView(Kit.text(c, cp.photo.name, Nova.LABEL, if (cp.imported) Nova.GREEN else if (on) Nova.TEXT else Nova.MUTED, medium = true).apply { maxLines = 1; gravity = Gravity.CENTER }, Kit.lp(top = Nova.dpi(c, 6)))
         isClickable = true
         setOnClickListener {
             if (!selected.remove(cp.photo.handle)) selected.add(cp.photo.handle)
@@ -123,39 +127,38 @@ class PhotosScreen(private val a: MainActivity) {
  * a row of setting tiles like Leica's (film simulation, white balance, flash, timer, ISO), focus
  * and the shutter.
  */
-class RemoteScreen(private val a: MainActivity) {
+class RemoteScreen(private val a: MainActivity) : Screen {
     private val c = a
-    private val status = Kit.text(c, null, 13f, Nova.MUTED)
+    private val status = Kit.text(c, null, Nova.NOTE, Nova.TEXT_SOFT)
     private val progress = Kit.progress(c)
     private val live = TapImageView(c).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
-        setBackgroundColor(0xFF000000.toInt())
+        setBackgroundColor(Nova.BG)
         contentDescription = "Live view. Tap to focus there."
     }
     private val marker = View(c).apply {
-        background = RoundedDrawable(0, Nova.KEY, Nova.dp(c, 1.5f), 0f) // where it focuses: a clay square
+        background = RoundedDrawable(0, Nova.KEY, Nova.dp(c, 1.5f), 0f) // where it focuses: a square in the accent
         visibility = View.GONE
     }
     /** The picture just taken, shown for a moment over the live view. */
     private val postview = ImageView(c).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
-        setBackgroundColor(0xFF000000.toInt())
+        setBackgroundColor(Nova.BG)
         visibility = View.GONE
         contentDescription = "The picture just taken"
     }
     /** "Saving", over the live view while the camera finishes a shot. */
-    private val saving = Kit.label(c, "Saving…", Nova.KEY, 10f).apply {
+    private val saving = Kit.text(c, "Saving…", Nova.NOTE, Nova.TEXT, medium = true).apply {
         gravity = Gravity.CENTER
-        background = Nova.glass(c, -1f, Nova.Tone.BAR)
-        setPadding(Nova.dpi(c, 18), Nova.dpi(c, 10), Nova.dpi(c, 18), Nova.dpi(c, 10))
+        background = Nova.box(c, Nova.PICKED, Nova.INSIDE.toFloat())
+        setPadding(Nova.dpi(c, 16), Nova.dpi(c, 10), Nova.dpi(c, 16), Nova.dpi(c, 10))
         visibility = View.GONE
     }
-    /** The live view set into its glass card: an even glass margin, rounded to match. */
+    /** The live view set into its card: an even margin, its corners to match. */
     private val frame = FrameLayout(c).apply {
-        background = Nova.glass(c, Layouts.CARD_RADIUS)
         val pad = Nova.dpi(c, FRAME_PAD_DP)
         setPadding(pad, pad, pad, pad)
-        addView(RoundedFrame(c, Nova.dp(c, Layouts.CARD_RADIUS - FRAME_PAD_DP)).apply {
+        addView(RoundedFrame(c, Nova.dp(c, (Nova.CURVE - FRAME_PAD_DP).toFloat())).apply {
             addView(live, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
             addView(postview, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
             addView(marker, FrameLayout.LayoutParams(Nova.dpi(c, MARKER_DP), Nova.dpi(c, MARKER_DP)))
@@ -164,29 +167,24 @@ class RemoteScreen(private val a: MainActivity) {
     }
 
     // The readout (Hasselblad rear screen).
-    private val topLine = Kit.label(c, "", Nova.MUTED, 9f).apply { maxLines = 1 }
-    private val battery = Kit.label(c, "", Nova.MUTED, 9f).apply { gravity = Gravity.END }
-    private val batteryLed = Kit.led(c, Nova.GREEN, 15)
-    private val apertureValue = big().apply { gravity = Gravity.CENTER }
-    private val shutterValue = big().apply { gravity = Gravity.CENTER }
-    private val isoValue = Kit.label(c, "", Nova.TEXT, 12f).apply {
-        gravity = Gravity.END
-        maxLines = 1
-        letterSpacing = 0.12f
-    }
+    private val topLine = Kit.text(c, "", Nova.NOTE, Nova.TEXT_SOFT).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+    private val battery = Kit.text(c, "", Nova.NOTE, Nova.TEXT_SOFT).apply { gravity = Gravity.END }
+    private val batteryLed = Kit.led(c, Nova.GREEN)
+    private val apertureValue = big()
+    private val shutterValue = big()
     private val evScale = EvScale(c)
-    private val evValue = Kit.label(c, "EV 0", Nova.TEXT_SOFT, 8f).apply { gravity = Gravity.CENTER }
-    private val modeValue = Kit.text(c, "—", 20f, Nova.TEXT, bold = true).apply { letterSpacing = 0.2f }
-    private val shotsValue = Kit.text(c, "", 15f, Nova.TEXT_SOFT, bold = true).apply {
+    private val evValue = Kit.text(c, "EV 0", Nova.LABEL, Nova.TEXT_SOFT, medium = true).apply { gravity = Gravity.CENTER }
+    private val modeValue = Kit.figure(c, "—", Nova.NAME)
+    private val shotsValue = Kit.figure(c, "", Nova.NAME).apply {
         gravity = Gravity.END or Gravity.CENTER_VERTICAL
         val size = Nova.dpi(c, 16)
         setCompoundDrawablesRelative(IconDrawable(LineIcon.Kind.SHOTS, Nova.MUTED, c).apply { setBounds(0, 0, size, size) }, null, null, null)
         compoundDrawablePadding = Nova.dpi(c, 8)
     }
-    private val apertureDown = Kit.iconButton(c, LineIcon.Kind.CHEVRON_LEFT, "Smaller aperture number", STEP_DP) { a.wifi.stepAperture(false) }
-    private val apertureUp = Kit.iconButton(c, LineIcon.Kind.CHEVRON_RIGHT, "Larger aperture number", STEP_DP) { a.wifi.stepAperture(true) }
-    private val shutterDown = Kit.iconButton(c, LineIcon.Kind.CHEVRON_LEFT, "Slower shutter speed", STEP_DP) { a.wifi.stepShutter(false) }
-    private val shutterUp = Kit.iconButton(c, LineIcon.Kind.CHEVRON_RIGHT, "Faster shutter speed", STEP_DP) { a.wifi.stepShutter(true) }
+    private val apertureDown = Kit.iconButton(c, LineIcon.Kind.CHEVRON_LEFT, "Smaller aperture number") { a.wifi.stepAperture(false) }
+    private val apertureUp = Kit.iconButton(c, LineIcon.Kind.CHEVRON_RIGHT, "Larger aperture number") { a.wifi.stepAperture(true) }
+    private val shutterDown = Kit.iconButton(c, LineIcon.Kind.CHEVRON_LEFT, "Slower shutter speed") { a.wifi.stepShutter(false) }
+    private val shutterUp = Kit.iconButton(c, LineIcon.Kind.CHEVRON_RIGHT, "Faster shutter speed") { a.wifi.stepShutter(true) }
     /** In place of the steps when the camera picks the value (its mode, or a dial on A). */
     private val apertureAuto = autoBadge()
     private val shutterAuto = autoBadge()
@@ -208,62 +206,53 @@ class RemoteScreen(private val a: MainActivity) {
     private var markerAt: Pair<Float, Float>? = null
     private val shutterButton by lazy { shutter() }
 
-    val view: View = Kit.page(c, Kit.column(c).apply {
-        // What's happening, and the way out; the header above names the camera and the link.
+    /** What's happening and the way out, over the live view: one card. */
+    override val seam: View = Kit.column(c).apply {
+        background = Nova.card(c)
         addView(Kit.row(c).apply {
-            gravity = Gravity.CENTER_VERTICAL
+            setPadding(Nova.dpi(c, 16), Nova.dpi(c, 8), Nova.dpi(c, 8), Nova.dpi(c, 4))
             addView(status, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 12) })
-            addView(Kit.iconButton(c, LineIcon.Kind.CLOSE, "Close the remote", 40) { a.closeCameraPage() })
+            addView(Kit.iconButton(c, LineIcon.Kind.CLOSE, "Close the remote") { a.closeCameraPage() })
         })
-        addView(progress, Kit.lp(top = Nova.dpi(c, 4)))
-        addView(frame, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, LIVE_DP)).apply { topMargin = Nova.dpi(c, 8) })
+        addView(progress, Kit.lp(bottom = Nova.dpi(c, 4)).apply { marginStart = Nova.dpi(c, 16); marginEnd = Nova.dpi(c, 16) })
+        // as wide as the page and as tall as the sensor's 3:2 makes it
+        addView(frame, Kit.lp(h = (resources.displayMetrics.widthPixels - 2 * Nova.dpi(c, Nova.page(c)) - 2 * Nova.dpi(c, FRAME_PAD_DP)) * 2 / 3 + 2 * Nova.dpi(c, FRAME_PAD_DP)))
+    }
+
+    override val page = Kit.page(c, Kit.column(c).apply {
+        addView(seam)
         // The readout, as a camera's rear screen.
-        addView(Layouts.hero(c).apply {
-            setPadding(Nova.dpi(c, 16), Nova.dpi(c, 14), Nova.dpi(c, 16), Nova.dpi(c, 12))
+        addView(Kit.card(c).apply {
             addView(Kit.row(c).apply {
-                gravity = Gravity.CENTER_VERTICAL
+                addView(modeValue, Kit.lp(Kit.WRAP).apply { marginEnd = Nova.dpi(c, 12) })
                 addView(topLine, Kit.lp(0, weight = 1f))
-                addView(batteryLed)
+                addView(shotsValue, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
+                addView(batteryLed.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = Nova.dpi(c, 12) })
                 addView(battery, Kit.lp(Kit.WRAP))
             })
             // Aperture on the left, shutter speed on the right, each with its steps on its sides
             // (‹ f/2.2 ›); when the camera picks one, its steps give way to AUTO under it.
             addView(Kit.row(c).apply {
-                gravity = Gravity.TOP
-                addView(valueGroup(apertureValue, apertureDown, apertureUp, apertureAuto, Gravity.START), Kit.lp(Kit.WRAP))
-                addView(View(c), Kit.lp(0, weight = 1f))
-                addView(valueGroup(shutterValue, shutterDown, shutterUp, shutterAuto, Gravity.END), Kit.lp(Kit.WRAP))
-            }, Kit.lp(top = Nova.dpi(c, 12)))
+                addView(valueGroup(apertureValue, apertureDown, apertureUp, apertureAuto), Kit.lp(0, weight = 1f))
+                addView(valueGroup(shutterValue, shutterDown, shutterUp, shutterAuto), Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 16) })
+            }, Kit.lp(h = Nova.dpi(c, 44), top = Nova.dpi(c, 12)))
             addView(Kit.row(c).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(Kit.iconButton(c, LineIcon.Kind.CHEVRON_LEFT, "Less exposure", STEP_DP) { a.wifi.stepExposure(false) })
+                addView(Kit.iconButton(c, LineIcon.Kind.MINUS, "Less exposure") { a.wifi.stepExposure(false) })
                 addView(Kit.column(c).apply {
-                    addView(evScale, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 28)))
-                    addView(evValue, Kit.lp(top = Nova.dpi(c, 3)))
+                    addView(evScale, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 24)))
+                    addView(evValue, Kit.lp(top = Nova.dpi(c, 4)))
                 }, Kit.lp(0, weight = 1f).apply {
-                    marginStart = Nova.dpi(c, 6)
-                    marginEnd = Nova.dpi(c, 6)
+                    marginStart = Nova.dpi(c, 8)
+                    marginEnd = Nova.dpi(c, 8)
                 })
-                addView(Kit.iconButton(c, LineIcon.Kind.CHEVRON_RIGHT, "More exposure", STEP_DP) { a.wifi.stepExposure(true) })
-                addView(Kit.column(c).apply {
-                    gravity = Gravity.END
-                    addView(Kit.label(c, "ISO", Nova.DIM, 8f))
-                    addView(isoValue, Kit.lp(Kit.WRAP, top = Nova.dpi(c, 5)))
-                }, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 12) })
+                addView(Kit.iconButton(c, LineIcon.Kind.PLUS, "More exposure") { a.wifi.stepExposure(true) })
             }, Kit.lp(top = Nova.dpi(c, 12)))
-            addView(Kit.hairline(c), Kit.lp(top = Nova.dpi(c, 12)))
-            addView(Kit.row(c).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(modeValue, Kit.lp(0, weight = 1f))
-                addView(shotsValue, Kit.lp(Kit.WRAP))
-            }, Kit.lp(top = Nova.dpi(c, 10)))
-        }, Kit.lp(top = Nova.dpi(c, 10)))
+        }, Kit.lp(top = Nova.dpi(c, 12)))
         addView(Layouts.tileRow(c, listOf(filmTile, wbTile, flashTile, timerTile, isoTile)), Kit.lp(top = Nova.dpi(c, 12)))
         addView(Kit.row(c).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(focusButton, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 14) })
+            addView(focusButton, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 16) })
             addView(shutterButton, LinearLayout.LayoutParams(Nova.dpi(c, SHUTTER_DP), Nova.dpi(c, SHUTTER_DP)))
-        }, Kit.lp(top = Nova.dpi(c, 10)))
+        }, Kit.lp(top = Nova.dpi(c, 12)))
     })
 
     init {
@@ -275,36 +264,24 @@ class RemoteScreen(private val a: MainActivity) {
         }
     }
 
-    private fun big() = Kit.figure(c, "—", 32f).apply {
+    private fun big() = Kit.figure(c, "—", Nova.SUB).apply {
         maxLines = 1
         gravity = Gravity.CENTER
         // Between its two steps the value shrinks rather than wraps (1/4000 is long).
-        Nova.autoSize(this, 16, 32)
+        Nova.autoSize(this, 14f, Nova.SUB)
     }
 
-    /**
-     * A value with its steps on its sides: ‹ f/2.2 ›. When the camera picks the value, the steps
-     * give way to an AUTO badge under it, and the value moves to the group's outer edge.
-     */
-    private fun valueGroup(value: android.widget.TextView, down: View, up: View, auto: View, side: Int): View = Kit.column(c).apply {
-        gravity = side
-        addView(Kit.row(c).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(down)
-            addView(value, LinearLayout.LayoutParams(Nova.dpi(c, VALUE_DP), Nova.dpi(c, 44)).apply {
-                marginStart = Nova.dpi(c, 2)
-                marginEnd = Nova.dpi(c, 2)
-            })
-            addView(up)
-        }, Kit.lp(Kit.WRAP))
-        addView(auto, Kit.lp(Kit.WRAP).apply { topMargin = Nova.dpi(c, 6) })
+    /** A value with its steps on its sides: ‹ f/2.2 ›. When the camera picks the value, the steps give way to "Auto" beside it. */
+    private fun valueGroup(value: android.widget.TextView, down: View, up: View, auto: View): View = Kit.row(c).apply {
+        addView(down)
+        addView(auto, Kit.lp(Kit.WRAP))
+        addView(value, Kit.lp(0, h = Nova.dpi(c, 28), weight = 1f))
+        addView(up)
     }
 
-    /** "AUTO", lit: the camera picks this value. */
-    private fun autoBadge(): View = Kit.label(c, "Auto", Nova.TEXT, 10f).apply {
+    /** "Auto": the camera picks this value. */
+    private fun autoBadge(): View = Kit.label(c, "Auto", Nova.KEY).apply {
         gravity = Gravity.CENTER
-        background = Nova.lit(c, 10f)
-        setPadding(Nova.dpi(c, 18), Nova.dpi(c, 9), Nova.dpi(c, 18), Nova.dpi(c, 9))
         visibility = View.GONE
         contentDescription = "Set by the camera"
     }
@@ -417,8 +394,6 @@ class RemoteScreen(private val a: MainActivity) {
         apertureDown.isGone = apertureIsAuto
         apertureUp.isGone = apertureIsAuto
         apertureAuto.isVisible = apertureIsAuto
-        shutterValue.gravity = if (shutterIsAuto) Gravity.END or Gravity.CENTER_VERTICAL else Gravity.CENTER
-        apertureValue.gravity = if (apertureIsAuto) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
         // While a shot saves the camera is left alone (as XApp does): say so on the picture.
         val capturing = w.capturing.value
         saving.isVisible = capturing
@@ -431,35 +406,29 @@ class RemoteScreen(private val a: MainActivity) {
             shownReadings = r
             apertureValue.text = r["Aperture"] ?: "f/—"
             shutterValue.text = r["Shutter"] ?: "—"
-            isoValue.text = r["ISO"]?.uppercase() ?: "—"
             val ev = w.currentValue(FujiWifi.EXPOSURE_BIAS)?.let { it.toInt().toShort() / 1000.0 } ?: 0.0
             evScale.set(ev)
             val evText = "EV ${r["Exposure"] ?: "0"}"
             evValue.text = evText
             modeValue.text = r["Mode"] ?: "—"
             shotsValue.text = r["Shots"] ?: ""
-            battery.text = r["Battery"]?.let { "BATTERY $it" } ?: ""
+            battery.text = r["Battery"].orEmpty()
             batteryLed.isVisible = r["Battery"] != null
             topLine.text = listOfNotNull(
-                w.currentValue(FujiWifi.WHITE_BALANCE)?.let { "WB " + shortLabel(FujiWifi.WHITE_BALANCE, it) },
-                w.currentValue(FujiWifi.FOCUS_MODE)?.let { shortLabel(FujiWifi.FOCUS_MODE, it) },
-                w.currentValue(FujiWifi.FILM_SIMULATION)?.let { shortLabel(FujiWifi.FILM_SIMULATION, it) },
+                // the film simulation, white balance and ISO are on their tiles
+                w.currentValue(FujiWifi.FOCUS_MODE)?.let { settingLabel(FujiWifi.FOCUS_MODE, it) },
             ).joinToString("   ")
         }
     }
 
     private companion object {
         const val MARKER_DP = 44
-        const val STEP_DP = 42
-        /** Each value's width between its steps: two groups fit side by side in M. */
-        const val VALUE_DP = 80
-        const val LIVE_DP = 214
-        const val FRAME_PAD_DP = 6
-        const val SHUTTER_DP = 78
+        const val FRAME_PAD_DP = 4
+        const val SHUTTER_DP = 72
     }
 }
 
-/** The exposure scale of a camera's rear screen: −3 … +3 in thirds as ticks (whole stops taller), a clay mark at the value. */
+/** The exposure scale of a camera's rear screen: −3 … +3 in thirds as ticks (whole stops taller), a mark in the accent at the value. */
 @android.annotation.SuppressLint("ViewConstructor") // made in code only
 private class EvScale(c: android.content.Context) : View(c) {
     private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -480,11 +449,11 @@ private class EvScale(c: android.content.Context) : View(c) {
         val span = w - 2 * pad
         val at = ((ev.coerceIn(-3.0, 3.0) + 3) / 6.0 * 18).toFloat() // in thirds from −3
         p.strokeCap = android.graphics.Paint.Cap.BUTT
-        // A row of ticks, as the display's: whole stops taller and lighter (#7F796F), thirds #5C574E.
+        // A row of ticks, whole stops taller and lighter.
         for (k in 0..18) {
             val x = pad + span * k / 18f
             val whole = (k - 9) % 3 == 0
-            val top = h - (if (whole) 16 else 10) * d
+            val top = h - (if (whole) 14 else 8) * d
             p.strokeWidth = kotlin.math.max(1f, Math.round(d).toFloat())
             p.color = if (whole) Nova.DIM else Nova.BORDER_STRONG
             canvas.drawLine(x, top, x, h - d, p)

@@ -15,117 +15,75 @@ import androidx.core.graphics.PathParser
 import androidx.core.graphics.withTranslation
 import com.fujiapp.remote.ui.LineIcon.Kind
 
-/**
- * Layout pieces after the references (Hasselblad's app and camera screens, Leica's control grid):
- * a hero panel, a row of spec icons with captions, square setting tiles, thin line icons. The
- * look is Nova's (see [Nova]).
- */
+/** Layout pieces: a card's readings, the setting tiles, the icons. The look is Nova's (see [Nova]). */
 object Layouts {
-    /** Card corners: Nova's card, 22. */
-    const val CARD_RADIUS = Nova.CARD_RADIUS
-
-    /** A glass card that frames a camera, a picture or a readout. */
-    fun hero(c: Context): LinearLayout = Kit.column(c).apply {
-        // Navy glass, like every other card: it reads by its icy rim.
-        background = Nova.glass(c, CARD_RADIUS)
-        val pad = Nova.dpi(c, 16)
-        setPadding(pad, pad, pad, pad)
-    }
-
-    /** A title set wide, in capitals, like Hasselblad's: H 6 D - 1 0 0 C. */
-    fun wideTitle(c: Context, text: String, sizeSp: Float = 20f, color: Int = Nova.TEXT): TextView =
-        Kit.text(c, text.uppercase(), sizeSp, color).apply {
-            letterSpacing = 0.32f
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-
-    /** One spec: a line icon, the value, a small caption, centred. */
-    data class Spec(val icon: LineIcon.Kind, val value: String, val caption: String)
-
-    /** Specs side by side, thin rules between (Hasselblad's "50 or 100 MP · Wi-Fi · ISO" row). */
-    fun specRow(c: Context, specs: List<Spec>): View = Kit.row(c).apply {
+    /** Figures side by side, each under its name ("SHOTS 4,812 · POWER On · WI-FI Off"). */
+    fun figures(c: Context, said: List<Pair<String, String>>): View = Kit.row(c).apply {
         gravity = Gravity.TOP
-        specs.forEachIndexed { i, s ->
-            if (i > 0) addView(View(c).apply { setBackgroundColor(Nova.BORDER_SOFT) }, LinearLayout.LayoutParams(maxOf(1, Nova.dpi(c, 1)), Nova.dpi(c, 56)).apply { topMargin = Nova.dpi(c, 4) })
+        said.forEach { (name, value) ->
             addView(Kit.column(c).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                addView(LineIcon(c, s.icon), LinearLayout.LayoutParams(Nova.dpi(c, 26), Nova.dpi(c, 26)))
-                addView(Kit.text(c, s.value, 15f, Nova.TEXT, bold = true).apply {
-                    gravity = Gravity.CENTER
+                addView(Kit.label(c, name))
+                addView(Kit.figure(c, value, Nova.NAME).apply {
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
-                }, Kit.lp(top = Nova.dpi(c, 8)))
-                addView(Kit.label(c, s.caption, Nova.DIM, 8f).apply { gravity = Gravity.CENTER; maxLines = 1 }, Kit.lp(top = Nova.dpi(c, 4)))
+                }, Kit.lp(top = Nova.dpi(c, 4)))
             }, Kit.lp(0, weight = 1f))
         }
     }
 
     /**
-     * A square tile: an icon (or a short value) in a rounded box, the caption under it, like
-     * Leica's Format / Looks / Flash / Timer grid. Returns the tile and a setter for its value.
+     * A tile: an icon, the setting's value, and what it is under them (Leica's Format / Looks / Flash / Timer grid).
      */
     class Tile(c: Context, icon: LineIcon.Kind, caption: String, onClick: () -> Unit) {
-        private val valueText = Kit.label(c, "", Nova.TEXT_SOFT, 8f).apply {
+        private val valueText = Kit.text(c, "", Nova.LABEL, Nova.TEXT, medium = true).apply {
             gravity = Gravity.CENTER
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
+            maxLines = 1
+            Nova.autoSize(this, 8f, Nova.LABEL)
         }
-        private val box = Kit.column(c).apply {
+        val view: View = Kit.column(c).apply {
             gravity = Gravity.CENTER
-            background = Nova.glassPressable(c, 11f)
-            setPadding(Nova.dpi(c, 4), Nova.dpi(c, 8), Nova.dpi(c, 4), Nova.dpi(c, 6))
-            addView(LineIcon(c, icon), LinearLayout.LayoutParams(Nova.dpi(c, 22), Nova.dpi(c, 22)))
-            addView(valueText, Kit.lp(top = Nova.dpi(c, 4)))
+            background = Nova.cardPressable(c)
+            setPadding(Nova.dpi(c, 4), Nova.dpi(c, 12), Nova.dpi(c, 4), Nova.dpi(c, 12))
+            addView(LineIcon(c, icon), LinearLayout.LayoutParams(Nova.dpi(c, 20), Nova.dpi(c, 20)))
+            addView(valueText, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 16)).apply { topMargin = Nova.dpi(c, 8) })
             isClickable = true
             isFocusable = true
             contentDescription = caption
-            setOnClickListener { onClick() }
-        }
-        val view: View = Kit.column(c).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            addView(box, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 62)))
-            addView(Kit.label(c, caption, Nova.DIM, 8f).apply { gravity = Gravity.CENTER; maxLines = 1 }, Kit.lp(top = Nova.dpi(c, 6)))
+            setOnClickListener {
+                Nova.feel(it)
+                onClick()
+            }
         }
 
         fun set(value: String) {
             valueText.text = value
         }
 
-        fun enable(on: Boolean) {
-            Kit.setEnabled(view, on)
-            box.isEnabled = on // the box takes the taps
-        }
-    }
-
-    /** A label above its value, as the references lay out their details (FROM / Jakarta). */
-    fun field(c: Context, label: String, value: String, end: Boolean = false): View = Kit.column(c).apply {
-        if (end) gravity = Gravity.END
-        addView(Kit.label(c, label, Nova.DIM, 9f).apply { if (end) gravity = Gravity.END })
-        addView(Kit.text(c, value, 15f, Nova.TEXT).apply {
-            if (end) gravity = Gravity.END
-            setTextIsSelectable(true)
-        }, Kit.lp(top = Nova.dpi(c, 5)))
+        fun enable(on: Boolean) = Kit.setEnabled(view, on)
     }
 
     /**
-     * Readings as the references lay out details: each label above its value, two to a line (a
-     * long one takes the line), thin rules between lines.
+     * Readings: each label over its value, two to a line (a long one takes the line), hairlines between lines.
      */
     fun fieldGrid(c: Context, rows: List<Pair<String, String>>): View = Kit.column(c).apply {
+        val m = c.resources.displayMetrics
+        val half = (m.widthPixels - 2 * Nova.dpi(c, Nova.page(c)) - 2 * Nova.dpi(c, 16)) / 2 - Nova.dpi(c, 8)
+        val label = Kit.label(c, "")
+        val value = Kit.text(c, "", Nova.NAME)
+        fun wide(r: Pair<String, String>) = value.paint.measureText(r.second) > half || label.paint.measureText(r.first.uppercase()) > half
         val lines = mutableListOf<List<Pair<String, String>>>()
         var pending: Pair<String, String>? = null
         for (r in rows) {
-            val wide = r.second.length > WIDE_VALUE || r.first.length > WIDE_LABEL
+            val held = pending
             when {
-                wide -> {
-                    pending?.let { lines += listOf(it) }
+                wide(r) -> {
+                    held?.let { lines += listOf(it) }
                     pending = null
                     lines += listOf(r)
                 }
-                pending == null -> pending = r
+                held == null -> pending = r
                 else -> {
-                    lines += listOf(pending, r)
+                    lines += listOf(held, r)
                     pending = null
                 }
             }
@@ -136,28 +94,14 @@ object Layouts {
             addView(Kit.row(c).apply {
                 setPadding(0, Nova.dpi(c, 12), 0, Nova.dpi(c, 12))
                 gravity = Gravity.TOP
-                line.forEachIndexed { k, (label, value) ->
-                    addView(field(c, label.uppercase(), value, end = k == 1), Kit.lp(0, weight = 1f))
-                }
+                line.forEachIndexed { k, r -> addView(field(c, r.first, r.second), Kit.lp(0, weight = 1f).apply { if (k > 0) marginStart = Nova.dpi(c, 16) }) }
             })
         }
     }
 
-    private const val WIDE_VALUE = 18
-    private const val WIDE_LABEL = 20
-
-    /** A section's title with an action on the right ("Saved trips · See more"). */
-    fun header(c: Context, title: String, action: String? = null, onAction: (() -> Unit)? = null): View = Kit.row(c).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, Nova.dpi(c, 26), 0, Nova.dpi(c, 10))
-        addView(Kit.sectionTitle(c, title).apply { setPadding(0, 0, 0, 0) }, Kit.lp(0, weight = 1f))
-        if (action != null && onAction != null) {
-            addView(Kit.label(c, action, Nova.MUTED, 10f).apply {
-                isClickable = true
-                setPadding(Nova.dpi(c, 8), Nova.dpi(c, 6), 0, Nova.dpi(c, 6))
-                setOnClickListener { onAction() }
-            })
-        }
+    private fun field(c: Context, label: String, value: String): View = Kit.column(c).apply {
+        addView(Kit.label(c, label))
+        addView(Kit.text(c, value, Nova.NAME).apply { setTextIsSelectable(true) }, Kit.lp(top = Nova.dpi(c, 4)))
     }
 
     /** Tiles in a row of equal widths. */
@@ -595,34 +539,5 @@ class NovaIcon(c: Context, kind: NovaIcon.Kind, color: Int = Nova.TEXT_SOFT) : V
                 drawPath(it, fill)
             }
         }
-    }
-}
-
-/**
- * A ticket's tear line: dashes across, a half-round notch at each end where it meets the card's
- * edge (the references' boarding-pass cards). Set its side margins to minus the card's padding.
- */
-@SuppressLint("ViewConstructor") // made in code only
-class TicketDivider(c: Context) : View(c) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    override fun onDraw(canvas: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val notch = h / 2
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = maxOf(1f, h * 0.06f)
-        p.color = Nova.BORDER_STRONG
-        val dash = h * 0.35f
-        var x = notch * 2
-        while (x < w - notch * 2) {
-            canvas.drawLine(x, h / 2, minOf(x + dash, w - notch * 2), h / 2, p)
-            x += dash * 2
-        }
-        // The notches: the page's black showing through.
-        p.style = Paint.Style.FILL
-        p.color = Nova.BG
-        canvas.drawCircle(0f, h / 2, notch, p)
-        canvas.drawCircle(w, h / 2, notch, p)
     }
 }

@@ -17,48 +17,58 @@ import java.util.Locale
 
 /** Find and pair a camera, or reconnect to a paired one. */
 @SuppressLint("MissingPermission")
-class ConnectScreen(private val a: MainActivity) {
+class ConnectScreen(private val a: MainActivity) : Screen {
     private val c = a
-    private val status = Kit.text(c, null, 15f, Nova.TEXT_SOFT)
+    private val head = CameraHead(c)
+    private val status = Kit.note(c, null, Nova.TEXT_SOFT)
     private val progress = Kit.progress(c)
     private val find = Kit.button(c, "Find camera", icon = LineIcon.Kind.BLUETOOTH) { a.onFindPressed() }
     private val pairedTitle = Kit.sectionTitle(c, "Paired cameras")
-    private val paired = Kit.column(c)
+    private val paired = Kit.panel(c)
     private val foundTitle = Kit.sectionTitle(c, "Nearby")
-    private val found = Kit.column(c)
+    private val found = Kit.panel(c)
+    private val nothing = Kit.note(c, "No camera found. Is it in PAIRING REGISTRATION, or just switched on?")
 
-    val view: View = Kit.page(c, Kit.column(c).apply {
-        addView(Kit.label(c, "Bluetooth", Nova.MUTED, 10f), Kit.lp(top = Nova.dpi(c, 8)))
-        addView(Kit.text(c, "Connect your camera", 30f), Kit.lp(top = Nova.dpi(c, 12)))
-        addView(
-            Kit.text(
-                c,
-                "First time: on the camera, open PAIRING REGISTRATION in the Bluetooth settings, tap Find camera " +
-                    "and pick it, then confirm the six-digit code on the camera (MENU/OK) and on the phone.\n\n" +
-                    "After that, tap your camera under Paired cameras and switch the camera on.",
-                14f, Nova.MUTED,
-            ),
-            Kit.lp(top = Nova.dpi(c, 14)),
-        )
-        addView(status, Kit.lp(top = Nova.dpi(c, 28)))
+    override val seam: View = Kit.card(c).apply {
+        addView(head.view)
+        addView(status, Kit.lp(top = Nova.dpi(c, 8)))
         addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
-        addView(find, Kit.lp(top = Nova.dpi(c, 18)))
-        addView(pairedTitle)
-        addView(paired)
+        addView(find, Kit.lp(top = Nova.dpi(c, 16)))
+    }
+
+    override val page = Kit.page(c, Kit.column(c).apply {
+        addView(seam)
         addView(foundTitle)
         addView(found)
+        addView(nothing, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(pairedTitle)
+        addView(paired)
+        addView(Kit.sectionTitle(c, "First time"))
+        addView(Kit.card(c).apply {
+            addView(
+                Kit.note(
+                    c,
+                    "On the camera, open PAIRING REGISTRATION in the Bluetooth settings, tap Find camera and pick it, then " +
+                        "confirm the six-digit code on the camera (MENU/OK) and on the phone.\n\nAfter that, tap your camera under " +
+                        "Paired cameras and switch the camera on.",
+                    Nova.TEXT_SOFT,
+                )
+            )
+        })
     })
 
     fun render(state: ConnState) {
         val busy = state is ConnState.Connecting || (state is ConnState.Scanning && state.active)
         progress.visibility = if (busy) View.VISIBLE else View.GONE
+        head.set(state, "No camera")
         status.text = when (state) {
-            is ConnState.Idle -> "Not connected."
+            is ConnState.Idle -> null // said above
             is ConnState.Scanning -> if (state.active) "Searching for Fujifilm cameras…" else "Search finished. Tap a camera or search again."
             is ConnState.Connecting -> state.message
-            is ConnState.Connected -> "Connected."
+            is ConnState.Connected -> null
             is ConnState.Error -> state.message
         }
+        status.visibility = if (status.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         status.setTextColor(if (state is ConnState.Error) Nova.AMBER else Nova.TEXT_SOFT)
         find.text = when {
             state is ConnState.Scanning && state.active -> "Stop searching"
@@ -71,19 +81,19 @@ class ConnectScreen(private val a: MainActivity) {
         val pairedDevices = if (showLists && a.hasConnectPermission()) a.session.pairedCameras() else emptyList()
         pairedTitle.visibility = if (pairedDevices.isEmpty()) View.GONE else View.VISIBLE
         paired.removeAllViews()
+        paired.visibility = pairedTitle.visibility
         pairedDevices.forEach { d ->
-            paired.addView(cameraRow(runCatching { d.name }.getOrNull() ?: "Fujifilm camera", "Paired · tap, then switch the camera on") {
+            paired.row(runCatching { d.name }.getOrNull() ?: "Fujifilm camera", "Tap, then switch the camera on") {
                 a.connectTo(d, waitForCamera = true)
-            })
+            }
         }
 
         val cams = (state as? ConnState.Scanning)?.cameras.orEmpty().sortedByDescending { it.rssi }
         foundTitle.visibility = if (cams.isEmpty()) View.GONE else View.VISIBLE
+        found.visibility = foundTitle.visibility
         found.removeAllViews()
-        cams.forEach { cam -> found.addView(cameraRow(title(cam), subtitle(cam)) { a.onCameraPicked(cam) }) }
-        if (state is ConnState.Scanning && !state.active && cams.isEmpty()) {
-            found.addView(Kit.text(c, "No camera found. Is it in PAIRING REGISTRATION, or just switched on?", 14f, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 16)))
-        }
+        cams.forEach { cam -> found.row(title(cam), subtitle(cam)) { a.onCameraPicked(cam) } }
+        nothing.visibility = if (state is ConnState.Scanning && !state.active && cams.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun title(cam: FoundCamera) = listOf(cam.name, cam.advert.tag).filter { it.isNotBlank() }.distinct().joinToString(" · ")
@@ -95,64 +105,94 @@ class ConnectScreen(private val a: MainActivity) {
         else -> "Not in pairing mode"
     }
 
-    private fun cameraRow(title: String, subtitle: String, onClick: () -> Unit): View = Kit.row(c).apply {
-        background = Nova.glassPressable(c, Layouts.CARD_RADIUS)
-        setPadding(Nova.dpi(c, 18), Nova.dpi(c, 16), Nova.dpi(c, 14), Nova.dpi(c, 16))
-        addView(Kit.iconSquare(c, LineIcon.Kind.SHOTS))
-        addView(Kit.column(c).apply {
-            addView(Kit.text(c, title, 16f, Nova.TEXT, bold = true))
-            addView(Kit.text(c, subtitle, 12f, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 6)))
-        }, Kit.lp(0, weight = 1f))
-        addView(LineIcon(c, LineIcon.Kind.CHEVRON_RIGHT, Nova.DIM), LinearLayout.LayoutParams(Nova.dpi(c, 20), Nova.dpi(c, 20)))
-        isClickable = true
-        setOnClickListener { onClick() }
-        layoutParams = Kit.lp(bottom = Nova.dpi(c, 10))
+    /** A camera in a card's rows: its name, what to do, and that it opens. */
+    private fun LinearLayout.row(title: String, subtitle: String, onClick: () -> Unit) {
+        if (childCount > 0) addView(Kit.hairline(c))
+        addView(Kit.row(c).apply {
+            setPadding(0, Nova.dpi(c, 12), 0, Nova.dpi(c, 12))
+            addView(Kit.rowIcon(c, LineIcon.Kind.SHOTS))
+            addView(Kit.column(c).apply {
+                addView(Kit.text(c, title, Nova.NAME))
+                addView(Kit.text(c, subtitle, Nova.NOTE, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 2)))
+            }, Kit.lp(0, weight = 1f))
+            addView(Kit.chevron(c))
+            isClickable = true
+            setOnClickListener {
+                Nova.feel(it)
+                onClick()
+            }
+        })
+    }
+}
+
+/** What the Camera tab opens with: how the camera is reached, over its name. */
+class CameraHead(private val c: MainActivity) {
+    private val dot = Kit.led(c, Nova.BORDER_STRONG)
+    private val link = Kit.label(c, "Offline")
+    private val end = Kit.text(c, "", Nova.NOTE, Nova.TEXT_SOFT)
+    private val name = Kit.figure(c, "").apply { maxLines = 1; Nova.autoSize(this, 20f, Nova.TOTAL) }
+
+    val view: View = Kit.column(c).apply {
+        addView(Kit.row(c).apply {
+            addView(dot)
+            addView(link, Kit.lp(0, weight = 1f))
+            addView(end, Kit.lp(Kit.WRAP))
+        })
+        addView(name, Kit.lp(h = Nova.dpi(c, 36), top = Nova.dpi(c, 8)))
+    }
+
+    /** The dot: sage when connected, the accent while something's under way or needs a look. */
+    fun set(state: ConnState, called: String, detail: String = "") {
+        val (colour, words) = when (state) {
+            is ConnState.Connected -> Nova.GREEN to "Connected"
+            is ConnState.Connecting -> Nova.KEY to "Connecting"
+            is ConnState.Scanning -> if (state.active) Nova.KEY to "Searching" else Nova.BORDER_STRONG to "Offline"
+            is ConnState.Error -> Nova.AMBER to "Not connected"
+            is ConnState.Idle -> Nova.BORDER_STRONG to "Offline"
+        }
+        dot.background = Nova.led(colour)
+        link.text = words
+        end.text = detail
+        name.text = called
     }
 }
 
 /** Everything the connected camera reports, live, plus the remote release. */
-class StatusScreen(private val a: MainActivity) {
+class StatusScreen(private val a: MainActivity) : Screen {
     private val c = a
+    private val head = CameraHead(c)
     private val strip = FrameLayout(c)
     private val sections = Kit.column(c)
-    private val remoteCard = Kit.column(c)
-
-    private val heroTitle = Layouts.wideTitle(c, "", 18f)
-    private val heroDetail = Kit.label(c, "", Nova.DIM, 9f)
-
-    // Laid out like Hasselblad's app: the camera in a dark panel, its name set wide, a row of spec
-    // icons, then the two things to do with it as panels with an arrow.
-    val view: View = Kit.page(c, Kit.column(c).apply {
-        addView(Layouts.hero(c).apply {
-            addView(heroTitle)
-            addView(heroDetail, Kit.lp(top = Nova.dpi(c, 6)))
-            addView(Kit.hairline(c), Kit.lp(top = Nova.dpi(c, 14)))
-            addView(strip, Kit.lp(top = Nova.dpi(c, 14)))
-        }, Kit.lp(top = Nova.dpi(c, 2)))
-        addView(Kit.row(c).apply {
-            addView(tile("Photos", "Browse · download", LineIcon.Kind.PHOTOS, Nova.Tone.CARD) { a.openCameraPage(MainActivity.CameraPage.PHOTOS) }, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 10) })
-            addView(tile("Remote", "Live view · shutter", LineIcon.Kind.REMOTE, Nova.Tone.CARD) { a.openCameraPage(MainActivity.CameraPage.REMOTE) }, Kit.lp(0, weight = 1f))
-        }, Kit.lp(top = Nova.dpi(c, 12)))
-        addView(remoteCard)
-        addView(sections)
-        addView(Kit.row(c).apply {
-            addView(Kit.button(c, "Refresh", Kit.Style.SECONDARY, LineIcon.Kind.REFRESH) { a.session.refreshAll() }, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 10) })
-            addView(Kit.button(c, "Disconnect", Kit.Style.QUIET, LineIcon.Kind.CLOSE) { a.session.disconnect() }, Kit.lp(0, weight = 1f))
-        }, Kit.lp(top = Nova.dpi(c, 28)))
-    })
-
-    init {
-        // The Bluetooth release: one card, the shutter on its right.
-        remoteCard.addView(Kit.row(c).apply {
-            background = Nova.glass(c, Layouts.CARD_RADIUS)
-            setPadding(Nova.dpi(c, 18), Nova.dpi(c, 12), Nova.dpi(c, 12), Nova.dpi(c, 12))
-            addView(Kit.column(c).apply {
-                addView(Kit.label(c, "Remote release", Nova.MUTED, 10f))
-                addView(Kit.text(c, "Hold to focus, let go to shoot.", 13f, Nova.TEXT_SOFT), Kit.lp(top = Nova.dpi(c, 8)))
-            }, Kit.lp(0, weight = 1f))
-            addView(shutterButton(), LinearLayout.LayoutParams(Nova.dpi(c, 72), Nova.dpi(c, 72)))
-        }, Kit.lp(top = Nova.dpi(c, 12)))
+    private val release: View = Kit.card(c).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(Kit.column(c).apply {
+            addView(Kit.text(c, "Remote release", Nova.NAME))
+            addView(Kit.text(c, "Hold to focus, let go to shoot.", Nova.NOTE, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 2)))
+        }, Kit.lp(0, weight = 1f))
+        addView(shutterButton(), LinearLayout.LayoutParams(Nova.dpi(c, 64), Nova.dpi(c, 64)))
     }
+
+    /** The camera: its name, and what's looked at most. */
+    override val seam: View = Kit.card(c).apply {
+        addView(head.view)
+        addView(strip, Kit.lp(top = Nova.dpi(c, 16)))
+    }
+
+    override val page = Kit.page(c, Kit.column(c).apply {
+        addView(seam)
+        addView(Kit.row(c).apply {
+            addView(tile("Photos", "Browse, download", LineIcon.Kind.PHOTOS) { a.openCameraPage(MainActivity.CameraPage.PHOTOS) }, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 12) })
+            addView(tile("Remote", "Live view, shutter", LineIcon.Kind.REMOTE) { a.openCameraPage(MainActivity.CameraPage.REMOTE) }, Kit.lp(0, weight = 1f))
+        }, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(release, Kit.lp(top = Nova.dpi(c, 12)))
+        addView(sections)
+        addView(Kit.buttons(
+            c,
+            Kit.button(c, "Refresh", Kit.Style.SECONDARY, LineIcon.Kind.REFRESH) { a.session.refreshAll() },
+            Kit.button(c, "Disconnect", Kit.Style.SECONDARY, LineIcon.Kind.CLOSE) { a.session.disconnect() },
+        ), Kit.lp(top = Nova.dpi(c, 24)))
+    })
 
     private var shown: Pair<ConnState.Connected, VitalsState>? = null
 
@@ -169,38 +209,43 @@ class StatusScreen(private val a: MainActivity) {
             PowerState.ASLEEP_STANDBY, PowerState.OFF_STANDBY -> "Standby"
             null -> "—"
         }
-        heroTitle.text = (state.info.model ?: state.info.displayName).uppercase()
-        heroDetail.text = listOfNotNull("FUJIFILM", state.info.cameraName, state.info.firmware?.let { "FW $it" }).joinToString("  ·  ")
+        val wifi = FujiProtocol.apState(s[FujiGatt.AP_STATE])
+        head.set(state, state.info.model ?: state.info.displayName, state.info.firmware?.let { "Firmware $it" }.orEmpty())
         strip.removeAllViews()
         strip.addView(
-            Layouts.specRow(
+            Layouts.figures(
                 c,
                 listOf(
-                    Layouts.Spec(LineIcon.Kind.SHOTS, shots?.let { String.format(Locale.getDefault(), "%,d", it) } ?: "—", "SHOTS"),
-                    Layouts.Spec(LineIcon.Kind.POWER, power, "POWER"),
-                    Layouts.Spec(LineIcon.Kind.WIFI, FujiProtocol.apState(s[FujiGatt.AP_STATE])?.substringBefore(',') ?: "—", "WI-FI"),
-                    Layouts.Spec(LineIcon.Kind.CHIP, state.info.firmware ?: "—", "FIRMWARE"),
+                    "Shots" to (shots?.let { String.format(Locale.getDefault(), "%,d", it) } ?: "—"),
+                    "Power" to power,
+                    "Wi-Fi" to (wifi?.substringBefore(',') ?: "—"),
                 ),
             )
         )
-        remoteCard.visibility = if (state.hasShutter) View.VISIBLE else View.GONE
+        release.visibility = if (state.hasShutter) View.VISIBLE else View.GONE
         sections.removeAllViews()
-        s.sections().forEach { sections.addView(Kit.sectionPanel(c, it)) }
+        // Not what the card above already says, nor the camera's settings, which are in the Settings tab.
+        val said = mapOf("Model" to state.info.model, "Firmware" to state.info.firmware, "Power" to power, "Wi-Fi" to wifi?.substringBefore(','))
+        s.sections().map { it.copy(rows = it.rows.filter { r -> r.label !in SETTINGS && said[r.label] != r.value }) }
+            .filter { it.rows.isNotEmpty() }
+            .forEach { sections.addView(Kit.sectionPanel(c, it)) }
     }
 
     /** A card to go somewhere: its icon, the name, what it's for. */
-    private fun tile(title: String, detail: String, icon: LineIcon.Kind, tone: Nova.Tone, onClick: () -> Unit): View = Kit.column(c).apply {
-        background = Nova.glassPressable(c, Layouts.CARD_RADIUS, tone)
-        setPadding(Nova.dpi(c, 16), Nova.dpi(c, 16), Nova.dpi(c, 16), Nova.dpi(c, 16))
-        addView(LineIcon(c, icon, Nova.TEXT), LinearLayout.LayoutParams(Nova.dpi(c, 26), Nova.dpi(c, 26)))
-        addView(Kit.text(c, title, 16f, Nova.TEXT), Kit.lp(top = Nova.dpi(c, 14)))
-        addView(Kit.label(c, detail, Nova.DIM, 8f), Kit.lp(top = Nova.dpi(c, 6)))
+    private fun tile(title: String, detail: String, icon: LineIcon.Kind, onClick: () -> Unit): View = Kit.card(c).apply {
+        background = Nova.cardPressable(c)
+        addView(LineIcon(c, icon, Nova.KEY), LinearLayout.LayoutParams(Nova.dpi(c, 22), Nova.dpi(c, 22)))
+        addView(Kit.text(c, title, Nova.NAME), Kit.lp(top = Nova.dpi(c, 12)))
+        addView(Kit.text(c, detail, Nova.NOTE, Nova.MUTED), Kit.lp(top = Nova.dpi(c, 2)))
         isClickable = true
         contentDescription = title
-        setOnClickListener { onClick() }
+        setOnClickListener {
+            Nova.feel(it)
+            onClick()
+        }
     }
 
-    /** A round shutter: a disc in the light inside a ring of crystal, darker while held. Half press on touch, full press on release. */
+    /** A round shutter: a disc in the accent inside a thin ring, darker while held. Half press on touch, full press on release. */
     @SuppressLint("ClickableViewAccessibility")
     private fun shutterButton(): View {
         val ring = ShutterDrawable(c)
@@ -229,5 +274,10 @@ class StatusScreen(private val a: MainActivity) {
                 true
             }
         }
+    }
+
+    private companion object {
+        /** The camera's own settings, which the Settings tab shows and changes. */
+        val SETTINGS = setOf("Connect while off", "Location sync", "Location interval")
     }
 }
