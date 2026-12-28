@@ -46,6 +46,7 @@ import kotlin.math.roundToInt
 @SuppressLint("ClickableViewAccessibility")
 class LabScreen(private val a: MainActivity) : Screen {
     private val c = a
+    private val short = c.resources.configuration.screenHeightDp < 720
     var recipe: Recipe = Recipe("MY RECIPE", FilmSim.CLASSIC_CHROME, dynamicRange = DynamicRange.DR200)
         private set
 
@@ -204,7 +205,7 @@ class LabScreen(private val a: MainActivity) : Screen {
             background = Nova.card(c)
             val pad = Nova.dpi(c, FRAME_PAD_DP)
             setPadding(pad, pad, pad, pad)
-            addView(frame, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, FRAME_DP)))
+            addView(frame, LinearLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, if (short) FRAME_SHORT_DP else FRAME_DP)))
             addView(Kit.row(c).apply {
                 addView(status, Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 12) })
                 addView(scopeToggle, Kit.lp(Kit.WRAP, h = Nova.dpi(c, 36)))
@@ -494,7 +495,7 @@ class LabScreen(private val a: MainActivity) : Screen {
             val inner = frame.width
             if (inner <= 0 || w <= 0 || h <= 0) return@post
             val want = (inner.toFloat() * h / w).toInt()
-            val height = want.coerceIn(Nova.dpi(c, FRAME_MIN_DP), Nova.dpi(c, FRAME_MAX_DP))
+            val height = if (short) Nova.dpi(c, FRAME_SHORT_DP) else want.coerceIn(Nova.dpi(c, FRAME_MIN_DP), Nova.dpi(c, FRAME_MAX_DP))
             val lp = frame.layoutParams
             if (lp.height != height) {
                 lp.height = height
@@ -540,6 +541,8 @@ class LabScreen(private val a: MainActivity) : Screen {
         // The preview's height, fitted to the picture within these: shorter than before, so the
         // settings under it have room without scrolling.
         private const val FRAME_DP = 190
+        /** On a short phone, so the controls keep their room. */
+        private const val FRAME_SHORT_DP = 116
         private const val FRAME_MIN_DP = 150
         private const val FRAME_MAX_DP = 200
         private const val FRAME_PAD_DP = 4

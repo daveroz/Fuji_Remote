@@ -129,6 +129,7 @@ class PhotosScreen(private val a: MainActivity) : Screen {
  */
 class RemoteScreen(private val a: MainActivity) : Screen {
     private val c = a
+    private val small = c.resources.configuration.screenWidthDp < 360
     private val status = Kit.text(c, null, Nova.NOTE, Nova.TEXT_SOFT)
     private val progress = Kit.progress(c)
     private val live = TapImageView(c).apply {
@@ -234,7 +235,7 @@ class RemoteScreen(private val a: MainActivity) : Screen {
             // (‹ f/2.2 ›); when the camera picks one, its steps give way to AUTO under it.
             addView(Kit.row(c).apply {
                 addView(valueGroup(apertureValue, apertureDown, apertureUp, apertureAuto), Kit.lp(0, weight = 1f))
-                addView(valueGroup(shutterValue, shutterDown, shutterUp, shutterAuto), Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 16) })
+                addView(valueGroup(shutterValue, shutterDown, shutterUp, shutterAuto), Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, if (small) 8 else 16) })
             }, Kit.lp(h = Nova.dpi(c, 44), top = Nova.dpi(c, 12)))
             addView(Kit.row(c).apply {
                 addView(Kit.iconButton(c, LineIcon.Kind.MINUS, "Less exposure") { a.wifi.stepExposure(false) })
@@ -268,11 +269,13 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         maxLines = 1
         gravity = Gravity.CENTER
         // Between its two steps the value shrinks rather than wraps (1/4000 is long).
-        Nova.autoSize(this, 14f, Nova.SUB)
+        Nova.autoSize(this, 11f, Nova.SUB)
     }
 
     /** A value with its steps on its sides: ‹ f/2.2 ›. When the camera picks the value, the steps give way to "Auto" beside it. */
     private fun valueGroup(value: android.widget.TextView, down: View, up: View, auto: View): View = Kit.row(c).apply {
+        // on a small phone the steps give the value some of their width
+        if (small) listOf(down, up).forEach { it.layoutParams = LinearLayout.LayoutParams(Nova.dpi(c, 36), Nova.dpi(c, 36)) }
         addView(down)
         addView(auto, Kit.lp(Kit.WRAP))
         addView(value, Kit.lp(0, h = Nova.dpi(c, 28), weight = 1f))

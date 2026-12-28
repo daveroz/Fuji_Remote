@@ -182,8 +182,8 @@ class StatusScreen(private val a: MainActivity) : Screen {
     override val page = Kit.page(c, Kit.column(c).apply {
         addView(seam)
         addView(Kit.row(c).apply {
-            addView(tile("Photos", "Browse, download", LineIcon.Kind.PHOTOS) { a.openCameraPage(MainActivity.CameraPage.PHOTOS) }, Kit.lp(0, weight = 1f).apply { marginEnd = Nova.dpi(c, 12) })
-            addView(tile("Remote", "Live view, shutter", LineIcon.Kind.REMOTE) { a.openCameraPage(MainActivity.CameraPage.REMOTE) }, Kit.lp(0, weight = 1f))
+            addView(tile("Photos", "Browse, download", LineIcon.Kind.PHOTOS) { a.openCameraPage(MainActivity.CameraPage.PHOTOS) }, Kit.lp(0, h = Kit.MATCH, weight = 1f).apply { marginEnd = Nova.dpi(c, 12) })
+            addView(tile("Remote", "Live view, shutter", LineIcon.Kind.REMOTE) { a.openCameraPage(MainActivity.CameraPage.REMOTE) }, Kit.lp(0, h = Kit.MATCH, weight = 1f))
         }, Kit.lp(top = Nova.dpi(c, 12)))
         addView(release, Kit.lp(top = Nova.dpi(c, 12)))
         addView(sections)
