@@ -636,6 +636,16 @@ class Tags(c: Context, words: List<String>) : ViewGroup(c) {
         }
     }
 
+    companion object {
+        /**
+         * A name the camera keeps in capitals, as a name is written: KODACHROME, Kodachrome. Words of one or two letters (BW)
+         * and those with a figure in them (HP5) stay as they are.
+         */
+        fun calm(name: String): String = name.split(' ').joinToString(" ") { w ->
+            if (w.length < 3 || w.any { it.isDigit() } || w != w.uppercase()) w else w.take(1) + w.drop(1).lowercase()
+        }
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val tall = MeasureSpec.makeMeasureSpec(high, MeasureSpec.EXACTLY)

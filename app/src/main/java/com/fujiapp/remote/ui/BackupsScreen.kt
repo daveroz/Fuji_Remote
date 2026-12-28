@@ -114,7 +114,7 @@ class BackupsScreen(private val a: MainActivity) : Screen {
                 })
                 val recipes = a.session.store.settings(meta)?.customSlots.orEmpty().filter { it.name.isNotBlank() }
                 addView(
-                    if (recipes.isEmpty()) Kit.text(c, "No custom recipes", Nova.NOTE, Nova.MUTED) else Tags(c, recipes.map { "${it.label}  ${it.name}" }),
+                    if (recipes.isEmpty()) Kit.text(c, "No custom recipes", Nova.NOTE, Nova.MUTED) else Tags(c, recipes.map { "${it.label}  ${Tags.calm(it.name)}" }),
                     Kit.lp(top = Nova.dpi(c, 12)),
                 )
                 val restore = Kit.button(c, "Restore", Kit.Style.SECONDARY, LineIcon.Kind.UPLOAD) { a.confirmRestore(meta) }

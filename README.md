@@ -176,7 +176,7 @@ before that, or with the phone's animations off, it is a still picture, drawn by
 My recipes, on and off) is one track with the chosen piece lighter; tap a word or swipe across. A longer set of choices
 (the location interval) is a grid of equal cells. Inputs are boxes with a bar along the foot that takes the accent while
 you type. Something that can't be used is dimmed. A recipe's film and range, and the recipes in a backup, are **tags** as in
-Koma: plain words 4 apart, filling the row as one shape.
+Koma: plain words, neither bold nor in capitals, 4 apart, filling the row as one shape.
 
 **Sizes** are Nova's: 34 for a page's number, 22, 16 for names, 14 for notes, 12 for labels. Equipment shows the shutter's
 actuations on a **scale** up to its rated life, a tick for every 2%, lit to the share used, and the remote's exposure scale is a row of ticks.
