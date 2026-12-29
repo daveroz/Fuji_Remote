@@ -160,8 +160,8 @@ says so once and suggests turning Location sync off.
 ### Layout
 
 **Nova**, as in BudgetWise, the trip planner, SAB Monitor, Worldly and LotoLab (the `Nova_Visuals` repository), in **wine
-and sage**. The page runs from corner to corner with no title: at the top, **silk** in deep wine, sage where its folds
-catch the light, falls slowly behind the page's first card; from that card's foot down the page is solid near black
+and sage**. The page runs from corner to corner with no title: at the top, **silk** in vivid wine that turns, through a line of soft yellow, to
+sage in the heart of its folds, falls slowly behind the page's first card; from that card's foot down the page is solid near black
 (#060404). Cards are flat (#150D0D), their corners rounded by 12, with 16 inside and 12 between them. Buttons are pills and
 icon-only actions discs, on a lighter ground. **Sage** marks what's live: the open tab, the exposure mark, the focus
 square, the slider; its darker fill (#5C6248) is the main action, the shutter and a page's leading switch. Something that
@@ -169,8 +169,10 @@ needs a look always says so in words.
 
 **The tab bar** is the cards' colour; changing tab, a light glides along its top edge from the old tab to the new one and
 the page rises into place. Once a page is scrolled, a shade keeps the phone's clock readable. **The silk** is drawn by the
-graphics chip on Android 13 and later (`ui/Silk.java`), with a fine living grain, and stops when the app isn't in front;
-before that, or with the phone's animations off, it is a still picture, drawn by `python3 assets/light.py`.
+graphics chip on Android 13 and later (`ui/Silk.java`), under a fine sprayed grain that holds still, and stops when the app isn't in front;
+before that, or with the phone's animations off, it is a still picture, drawn by `python3 assets/light.py`. The
+grain is that of [Paper Shaders](https://github.com/paper-design/shaders)' Grain Gradient (Copyright 2026 Paper, Apache License
+2.0, in `app/src/main/assets/paper/`).
 
 **Choices.** A **switch** (Camera / Library / Lab, the Lab's five groups, the Library's All / Film stocks / Cinema /
 My recipes, on and off) is one track with the chosen piece lighter; tap a word or swipe across. A longer set of choices
