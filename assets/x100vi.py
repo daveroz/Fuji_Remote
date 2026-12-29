@@ -1,4 +1,4 @@
-"""The X100VI of the Camera tab: the camera from the front in flat pieces, silver, its glass in the background's wine; and
+"""The X100VI of the Camera tab: the camera from the front in flat pieces, a Tahusa hood on its lens, silver, its glass in the background's wine; and
 in two dark tones, for while it isn't connected.
 
     python3 assets/x100vi.py        writes app/src/main/res/drawable/x100vi.xml and x100vi_off.xml
@@ -12,6 +12,23 @@ def rr(x0,y0,x1,y1,r,f):
 def c(x,y,r,f,hole=0):
     k=lambda r:f'M{x-r} {y}A{r} {r} 0 1 0 {x+r} {y}A{r} {r} 0 1 0 {x-r} {y}Z'
     return (k(r)+(k(hole) if hole else ''),f)
+def hood(x, y, R, w, h, f, r, t=0):
+    """The Tahusa hood: a wide frame with round corners [r], half [w] by [h], its top and bottom swelling into the lens's circle
+    [R] by a soft curve [f]; open inside, its sides [t] thick."""
+    dx = ((R + f) ** 2 - (h + f) ** 2) ** 0.5
+    k = R / (R + f)
+    a, b = dx * k, (h + f) * k
+    n = lambda v: f'{v:.1f}'.rstrip('0').rstrip('.')
+    p = lambda u, v: f'{n(x + u)} {n(y + v)}'
+    d = (f'M{p(-w + r, -h)}H{n(x - dx)}A{f} {f} 0 0 0 {p(-a, -b)}A{R} {R} 0 0 1 {p(a, -b)}A{f} {f} 0 0 0 {p(dx, -h)}H{n(x + w - r)}'
+         f'A{r} {r} 0 0 1 {p(w, -h + r)}V{n(y + h - r)}A{r} {r} 0 0 1 {p(w - r, h)}H{n(x + dx)}A{f} {f} 0 0 0 {p(a, b)}'
+         f'A{R} {R} 0 0 1 {p(-a, b)}A{f} {f} 0 0 0 {p(-dx, h)}H{n(x - w + r)}A{r} {r} 0 0 1 {p(-w, h - r)}V{n(y - h + r)}A{r} {r} 0 0 1 {p(-w + r, -h)}Z')
+    if t:
+        q = max(r - t, 14)
+        d += rr(x - w + t, y - h + t, x + w - t, y + h - t, q, '')[0]
+    return d
+
+
 def shapes(metal,line,skin,glass,glint):
     s=[]
     ring=lambda x,d: s.append((f'M{214 if d<0 else 1322} 333H{x}A29 29 0 0 {0 if d<0 else 1} {x} 391H{214 if d<0 else 1322}Z'+f'M{x+1*(-d)-15} 362A15 15 0 1 0 {x-d+15} 362A15 15 0 1 0 {x-d-15} 362Z',metal))
@@ -26,12 +43,10 @@ def shapes(metal,line,skin,glass,glint):
     s+=[rr(567,288,594,320,9,line),c(580.5,353,48,line),c(580.5,353,32.5,metal)]
     s+=[c(698.5,288,22.5,line),c(698.5,288,11.5,skin),rr(763,264,912,312,14,line),rr(777,277.5,898,299,4,metal)]
     s+=[rr(1048,246,1261,381,17,line),rr(1071,265,1238,363,5,glass),c(1155,314.5,32,metal)]
-    for m in (0,1):
-        X=(lambda x:1743.5-x) if m else (lambda x:x); w=0 if m else 1
-        s.append((f'M{X(640)} 529L{X(622)} 533Q{X(601)} 537 {X(601)} 557V641Q{X(601)} 661 {X(622)} 664L{X(640)} 668Z',metal))
-    L=(872,592)
-    s+=[c(*L,241,line),c(*L,230.5,metal),c(*L,199.5,line),c(*L,181,skin),c(*L,125,line),c(*L,117.5,skin),c(*L,108,line),c(875,593,79.5,glass)]
+    L = (872, 592)
+    s += [c(*L, 200, line), c(*L, 190, metal, 181), c(*L, 181, skin), c(*L, 125, line), c(*L, 117.5, skin), c(*L, 108, line), c(875, 593, 79.5, glass)]
     s.append(('M889 527A59.5 59.5 0 0 1 945.5 593A9 9 0 0 1 927.5 594A41.5 41.5 0 0 0 886 544.6A9 9 0 0 1 889 527Z',glint))
+    s += [(hood(*L, 257, 310, 194, 48, 48, 41), line), (hood(*L, 247, 300, 184, 58, 38, 21), metal)]
     return s
 BOX=(155,213,1228,628)
 def vector(p):
