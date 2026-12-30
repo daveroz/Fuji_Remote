@@ -64,9 +64,10 @@ object Nova {
     /** A light tick under the finger ([TAP] or [SWITCH]), following the phone's touch-feedback setting. */
     fun feel(v: View?, kind: Int = TAP) = Theme.feel(v, kind)
 
-    /** Book, for what you read; Medium, for labels, switches and figures; Bold, for a button's words only. */
+    /** Book, for what you read; Medium, for tabs and figures; Demibold, for titles and what's chosen; Bold, for a button's words only. */
     fun regular(c: Context): Typeface = Theme.uiMedium(c)
     fun medium(c: Context): Typeface = Theme.uiSemi(c)
+    fun demi(c: Context): Typeface = Theme.uiDemi(c)
     fun bold(c: Context): Typeface = Theme.uiBold(c)
 
     fun dp(c: Context, v: Float): Float = v * c.resources.displayMetrics.density

@@ -340,7 +340,7 @@ class MainActivity : AppCompatActivity() {
         tabViews.forEach { (k, v) ->
             val on = k == t
             v.second.setTextColor(if (on) Nova.ON else Nova.OFF)
-            v.second.typeface = if (on) Nova.bold(this) else Nova.medium(this)
+            v.second.typeface = if (on) Nova.demi(this) else Nova.medium(this)
             tabIcons[k]?.apply {
                 tint = if (on) Nova.ON else Nova.OFF
                 chosen = on
