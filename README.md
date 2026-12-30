@@ -168,7 +168,9 @@ square, the slider; its darker fill (#5C6248) is the main action, the shutter an
 needs a look always says so in words.
 
 **The tab bar** is the cards' colour; changing tab, a light glides along its top edge from the old tab to the new one and
-the page rises into place. Once a page is scrolled, a shade keeps the phone's clock readable. **The silk** is drawn by the
+the page rises into place. Once a page is scrolled, what goes up under the phone's clock **melts** (`ui/Melt.java`):
+it stretches toward the top edge, runs together and sinks into the dark, in a strip 22 dp taller than the status bar, growing with the first
+56 dp scrolled (Android 13 and later; before that the strip only dims). **The silk** sways once in 15 to 26 seconds; it is drawn by the
 graphics chip on Android 13 and later (`ui/Silk.java`), under a fine sprayed grain that holds still, and stops when the app isn't in front;
 before that, or with the phone's animations off, it is a still picture, drawn by `python3 assets/light.py`. The
 grain is that of [Paper Shaders](https://github.com/paper-design/shaders)' Grain Gradient (Copyright 2026 Paper, Apache License
@@ -344,7 +346,7 @@ app/src/main/java/com/fujiapp/remote/
 ├── util/                  AppLog (recorder), LogExporter (Downloads), AppSettings, PhoneLocation
 ├── CameraSession.kt       Scan → connect → pair → register → live status / features / transfers
 ├── App.kt                 Holds the session, starts the recorder, records crashes
-└── ui/                    Nova (the look's way in), Kit (view builders), Silk/StageView/Scene/Theme/GlassBar
+└── ui/                    Nova (the look's way in), Kit (view builders), Silk/Melt/StageView/Scene/Theme/GlassBar
                            (Nova's drawing, from LotoLab), MainActivity, RecipeFlow (load into a slot),
                            one class per screen
 ```

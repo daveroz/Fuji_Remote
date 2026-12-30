@@ -82,7 +82,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var settingsScreen: SettingsScreen
 
     private lateinit var stage: StageView
-    private lateinit var shade: View
+    private lateinit var melt: Melt
     private lateinit var foot: View
     private lateinit var content: FrameLayout
     private lateinit var notice: TextView
@@ -216,18 +216,16 @@ class MainActivity : AppCompatActivity() {
         val c = this
         content = FrameLayout(c)
         stage = StageView(c)
-        // Once a page is scrolled, a shade under the status bar keeps the clock readable; the page's foot melts into the tab bar.
+        // Once a page is scrolled, what goes up under the clock melts into the dark ([Melt]); the page's foot fades into the tab bar.
         fun fade(from: android.graphics.drawable.GradientDrawable.Orientation, vararg colours: Int) =
             View(c).apply { background = android.graphics.drawable.GradientDrawable(from, colours) }
-        shade = fade(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, Scene.alpha(Nova.BG, 0.94f), Scene.alpha(Nova.BG, 0.6f), Nova.BG and 0xFFFFFF)
-        shade.alpha = 0f
+        val shade = View(c)
         foot = fade(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, Nova.BG, Nova.BG and 0xFFFFFF)
 
         // The app's picture and the pages over it.
         val behind = BackdropFrame(c).apply {
             addView(stage, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
             addView(this@MainActivity.content, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
-            addView(shade, FrameLayout.LayoutParams(Kit.MATCH, 0, Gravity.TOP))
         }
 
         // The tab bar: the cards' near black, no line, docked at the bottom; each tab a 22 icon over its name (11, capitals),
@@ -276,6 +274,7 @@ class MainActivity : AppCompatActivity() {
         val root = FrameLayout(c).apply {
             setBackgroundColor(Nova.BG)
             addView(behind, FrameLayout.LayoutParams(Kit.MATCH, Kit.MATCH))
+            addView(shade, FrameLayout.LayoutParams(Kit.MATCH, 0, Gravity.TOP))
             addView(foot, FrameLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, 40), Gravity.BOTTOM))
             addView(tabBar, FrameLayout.LayoutParams(Kit.MATCH, Nova.dpi(c, Kit.TAB_BAR), Gravity.BOTTOM))
             addView(notice, FrameLayout.LayoutParams(Kit.MATCH, Kit.WRAP, Gravity.BOTTOM).apply {
@@ -283,13 +282,13 @@ class MainActivity : AppCompatActivity() {
                 setMargins(m, m, m, Nova.dpi(c, Kit.TAB_BAR + 12))
             })
         }
+        melt = Melt(behind, shade)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             topBar = bars.top
             bottomBar = bars.bottom
             fitted.forEach { it(topBar, bottomBar) }
-            shade.layoutParams.height = bars.top + Nova.dpi(c, 14)
-            shade.requestLayout()
+            melt.under(bars.top)
             (foot.layoutParams as FrameLayout.LayoutParams).bottomMargin = bars.bottom + Nova.dpi(c, Kit.TAB_BAR)
             // The bar runs under the gesture area; its tabs stay above it.
             tabBar.layoutParams.height = Nova.dpi(c, Kit.TAB_BAR) + bars.bottom
@@ -312,10 +311,10 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    /** The picture and the shade follow the page: called as it scrolls and as it's laid out. */
+    /** The picture and the melt follow the page: called as it scrolls and as it's laid out. */
     private fun follow() {
         stage.invalidate()
-        shade.alpha = ((shown?.page?.scrollY ?: 0) / Nova.dp(this, 14f)).coerceIn(0f, 1f)
+        melt.scrolled(shown?.page?.scrollY ?: 0)
     }
 
     /** Every touch's time, so a start-up it asks for ends within 1.2 s of it ([Theme.SETTLED]). */
