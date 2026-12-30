@@ -70,7 +70,7 @@ object Layouts {
         val half = (m.widthPixels - 2 * Nova.dpi(c, Nova.page(c)) - 2 * Nova.dpi(c, 16)) / 2 - Nova.dpi(c, 8)
         val label = Kit.label(c, "")
         val value = Kit.text(c, "", Nova.NAME)
-        fun wide(r: Pair<String, String>) = value.paint.measureText(r.second) > half || label.paint.measureText(r.first.uppercase()) > half
+        fun wide(r: Pair<String, String>) = value.paint.measureText(r.second) > half || label.paint.measureText(r.first) > half
         val lines = mutableListOf<List<Pair<String, String>>>()
         var pending: Pair<String, String>? = null
         for (r in rows) {

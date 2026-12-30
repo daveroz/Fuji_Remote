@@ -89,15 +89,15 @@ class LibraryScreen(private val a: MainActivity) : Screen {
         }
         addView(Kit.buttons(
             c,
-            Kit.button(c, "Load", icon = LineIcon.Kind.UPLOAD) { a.recipeFlow.load(item.recipe) },
-            Kit.button(c, "Lab", Kit.Style.SECONDARY, LineIcon.Kind.LAB) { a.recipeFlow.openInLab(item.recipe) },
+            Kit.button(c, "Load") { a.recipeFlow.load(item.recipe) },
+            Kit.button(c, "Lab", Kit.Style.SECONDARY) { a.recipeFlow.openInLab(item.recipe) },
             Kit.button(c, if (open) "Less" else "Details", Kit.Style.SECONDARY) {
                 if (!expanded.remove(item.id)) expanded.add(item.id)
                 refresh()
             },
         ), Kit.lp(top = Nova.dpi(c, 12)))
         if (item.group == LibraryRecipe.Group.MINE) {
-            addView(Kit.button(c, "Delete", Kit.Style.QUIET, LineIcon.Kind.TRASH) { a.recipeFlow.deleteMine(item) }, Kit.lp(top = Nova.dpi(c, 4)))
+            addView(Kit.button(c, "Delete", Kit.Style.QUIET) { a.recipeFlow.deleteMine(item) }, Kit.lp(top = Nova.dpi(c, 4)))
         }
     }
 }

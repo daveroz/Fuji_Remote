@@ -14,7 +14,7 @@ import java.util.Date
 /** Back up the camera's settings (with the C1–C7 recipes), restore them, and manage backups. */
 class BackupsScreen(private val a: MainActivity) : Screen {
     private val c = a
-    private val backupButton = Kit.button(c, "Back up now", icon = LineIcon.Kind.ARCHIVE) { a.askBackupName() }
+    private val backupButton = Kit.button(c, "Back up now") { a.askBackupName() }
     private val count = Kit.figure(c, "0")
     private val progress = Kit.progress(c)
     private val status = Kit.note(c)
@@ -28,7 +28,7 @@ class BackupsScreen(private val a: MainActivity) : Screen {
         addView(count, Kit.lp(top = Nova.dpi(c, 8)))
         addView(status, Kit.lp(top = Nova.dpi(c, 8)))
         addView(progress, Kit.lp(top = Nova.dpi(c, 12)))
-        addView(Kit.buttons(c, backupButton, Kit.button(c, "Import", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { a.pickBackupToImport() }), Kit.lp(top = Nova.dpi(c, 16)))
+        addView(Kit.buttons(c, backupButton, Kit.button(c, "Import", Kit.Style.SECONDARY) { a.pickBackupToImport() }), Kit.lp(top = Nova.dpi(c, 16)))
     }
 
     override val page = Kit.page(c, Kit.column(c).apply {
@@ -117,7 +117,7 @@ class BackupsScreen(private val a: MainActivity) : Screen {
                     if (recipes.isEmpty()) Kit.text(c, "No custom recipes", Nova.NOTE, Nova.MUTED) else Tags(c, recipes.map { "${it.label}  ${Tags.calm(it.name)}" }),
                     Kit.lp(top = Nova.dpi(c, 12)),
                 )
-                val restore = Kit.button(c, "Restore", Kit.Style.SECONDARY, LineIcon.Kind.UPLOAD) { a.confirmRestore(meta) }
+                val restore = Kit.button(c, "Restore", Kit.Style.SECONDARY) { a.confirmRestore(meta) }
                 Kit.setEnabled(restore, restoreAllowed)
                 addView(Kit.row(c).apply {
                     addView(restore, Kit.lp(0, weight = 1f))

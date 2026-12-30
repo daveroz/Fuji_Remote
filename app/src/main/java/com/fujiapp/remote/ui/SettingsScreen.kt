@@ -67,8 +67,8 @@ class SettingsScreen(private val a: MainActivity) : Screen {
                 )
             )
             addView(Kit.row(c).apply {
-                addView(Kit.button(c, "Save", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { a.saveLog() }.apply { contentDescription = "Save the log to Downloads" }, Kit.lp(0, weight = 1f))
-                addView(Kit.button(c, "Share", Kit.Style.SECONDARY, LineIcon.Kind.SHARE) { a.shareLog() }, Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 8) })
+                addView(Kit.button(c, "Save", Kit.Style.SECONDARY) { a.saveLog() }.apply { contentDescription = "Save the log to Downloads" }, Kit.lp(0, weight = 1f))
+                addView(Kit.button(c, "Share", Kit.Style.SECONDARY) { a.shareLog() }, Kit.lp(0, weight = 1f).apply { marginStart = Nova.dpi(c, 8) })
                 addView(Kit.iconButton(c, LineIcon.Kind.TRASH, "Clear the log") { a.confirmClearLog() }.apply { (layoutParams as android.widget.LinearLayout.LayoutParams).marginStart = Nova.dpi(c, 8) })
             }, Kit.lp(top = Nova.dpi(c, 16)))
         })
