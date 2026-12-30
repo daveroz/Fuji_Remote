@@ -25,7 +25,7 @@ class EquipmentScreen(private val a: MainActivity) : Screen {
     private val figures = FrameLayout(c)
     private val status = Kit.note(c)
     private val progress = Kit.progress(c)
-    private val read = Kit.button(c, "Read from camera", Kit.Style.SECONDARY, LineIcon.Kind.REFRESH) { a.session.fetchVitals() }
+    private val read = Kit.button(c, "Read from camera", Kit.Style.SECONDARY) { a.session.fetchVitals() }
     private val sections = Kit.column(c)
 
     override val seam: View = Kit.card(c).apply {

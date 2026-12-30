@@ -19,13 +19,13 @@ class CameraRecipes(private val a: MainActivity) : Screen {
     private val c = a
     private val source = Kit.note(c)
     private val progress = Kit.progress(c)
-    private val read = Kit.button(c, "Read", Kit.Style.SECONDARY, LineIcon.Kind.BLUETOOTH) { a.session.readRecipes() }
-    private val save = Kit.button(c, "Back up", Kit.Style.SECONDARY, LineIcon.Kind.ARCHIVE) { a.askBackupName(fromRecipes = true) }
+    private val read = Kit.button(c, "Read", Kit.Style.SECONDARY) { a.session.readRecipes() }
+    private val save = Kit.button(c, "Back up", Kit.Style.SECONDARY) { a.askBackupName(fromRecipes = true) }
     private val slots = Kit.column(c)
     private var shownKey: Any? = null
     private val usbSlots = Kit.column(c)
     private val usbStatus = Kit.note(c)
-    private val usbRead = Kit.button(c, "Read over USB", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { a.recipeFlow.readSlotsOverUsb() }
+    private val usbRead = Kit.button(c, "Read over USB", Kit.Style.SECONDARY) { a.recipeFlow.readSlotsOverUsb() }
     private var usbShown: Any? = null
 
     /** Where the switch between the three sections stands. */
@@ -126,7 +126,7 @@ class CameraRecipes(private val a: MainActivity) : Screen {
         }
         addView(Kit.hairline(c), Kit.lp(top = Nova.dpi(c, 12)))
         addView(Layouts.fieldGrid(c, recipe.rows()))
-        addView(Kit.button(c, "Open in Lab", Kit.Style.SECONDARY, LineIcon.Kind.LAB) { a.recipeFlow.openInLab(recipe) }, Kit.lp(top = Nova.dpi(c, 4)))
+        addView(Kit.button(c, "Open in Lab", Kit.Style.SECONDARY) { a.recipeFlow.openInLab(recipe) }, Kit.lp(top = Nova.dpi(c, 4)))
     }
 
     /** A slot: its number, small, and the name it has on the camera. */

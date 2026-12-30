@@ -188,7 +188,8 @@ actuations on a **scale** up to its rated life, a tick for every 2%, lit to the 
 
 ### Look
 
-Type is **Futura 100**: Book for reading, Medium for numbers and what's chosen, Bold for buttons only. It's a licensed
+Type is **Futura 100**, by Nova's rules (since 0.28): Book for reading, Medium for numbers, Bold for section titles, buttons and what's chosen.
+Capitals are for section titles, tabs and buttons; the rest is in sentences. A button is words or an icon, never both. It's a licensed
 face, so its files are never in the repository: `.github/futura100.tar.enc` holds the four cuts locked with AES-256, and
 the build unlocks them into `app/src/main/assets/fonts/` with the `FUTURA100_KEY` secret, the same one the other Nova apps
 use; without it the APK shows **Jost**, which is free (`assets/fonts/JOST-OFL.txt`). The drawing is Nova's Android classes,

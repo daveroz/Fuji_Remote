@@ -22,7 +22,7 @@ class ConnectScreen(private val a: MainActivity) : Screen {
     private val head = CameraHead(c)
     private val status = Kit.note(c, null, Nova.TEXT_SOFT)
     private val progress = Kit.progress(c)
-    private val find = Kit.button(c, "Find camera", icon = LineIcon.Kind.BLUETOOTH) { a.onFindPressed() }
+    private val find = Kit.button(c, "Find camera") { a.onFindPressed() }
     private val pairedTitle = Kit.sectionTitle(c, "Paired cameras")
     private val paired = Kit.panel(c)
     private val foundTitle = Kit.sectionTitle(c, "Nearby")
@@ -217,8 +217,8 @@ class StatusScreen(private val a: MainActivity) : Screen {
         addView(sections)
         addView(Kit.buttons(
             c,
-            Kit.button(c, "Refresh", Kit.Style.SECONDARY, LineIcon.Kind.REFRESH) { a.session.refreshAll() },
-            Kit.button(c, "Disconnect", Kit.Style.SECONDARY, LineIcon.Kind.CLOSE) { a.session.disconnect() },
+            Kit.button(c, "Refresh", Kit.Style.SECONDARY) { a.session.refreshAll() },
+            Kit.button(c, "Disconnect", Kit.Style.SECONDARY) { a.session.disconnect() },
         ), Kit.lp(top = Nova.dpi(c, 24)))
     })
 
@@ -280,7 +280,7 @@ class StatusScreen(private val a: MainActivity) : Screen {
 
     /** The shutter: half press on touch, full press on release; a finger that slides off it lets go without a picture. */
     @SuppressLint("ClickableViewAccessibility")
-    private fun shutterKey(): android.widget.TextView = Kit.key(c, "Shoot", LineIcon.Kind.FOCUS).apply {
+    private fun shutterKey(): android.widget.TextView = Kit.key(c, "Shoot").apply {
         contentDescription = "Shutter"
         setOnTouchListener { v, e ->
             when (e.actionMasked) {

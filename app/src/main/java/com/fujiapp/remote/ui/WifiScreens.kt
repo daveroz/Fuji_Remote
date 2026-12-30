@@ -26,8 +26,8 @@ class PhotosScreen(private val a: MainActivity) : Screen {
     private val selected = LinkedHashSet<Int>()
     // Chosen pictures are imported even if they were before (a damaged copy can be replaced);
     // "Newest 10" skips the ones already on the phone.
-    private val importSelected = Kit.button(c, "Download", icon = LineIcon.Kind.DOWNLOAD) { importNow(selectedPhotos(), again = true) }
-    private val importNewest = Kit.button(c, "Newest 10", Kit.Style.SECONDARY, LineIcon.Kind.DOWNLOAD) { importNow(a.wifi.photos.value.take(10).map { it.photo }, again = false) }
+    private val importSelected = Kit.button(c, "Download") { importNow(selectedPhotos(), again = true) }
+    private val importNewest = Kit.button(c, "Newest 10", Kit.Style.SECONDARY) { importNow(a.wifi.photos.value.take(10).map { it.photo }, again = false) }
     private val more = Kit.button(c, "Load more", Kit.Style.QUIET) { a.wifi.loadMore() }
     private var shown: List<CardPhoto>? = null
 
@@ -252,7 +252,7 @@ class RemoteScreen(private val a: MainActivity) : Screen {
     private val flashTile = Layouts.Tile(c, LineIcon.Kind.FLASH, "Flash") { pickSetting(FujiWifi.FLASH, "Flash") }
     private val timerTile = Layouts.Tile(c, LineIcon.Kind.TIMER, "Timer") { pickSetting(FujiWifi.SELF_TIMER, "Self-timer") }
 
-    private val focusButton = Kit.button(c, "Focus", Kit.Style.SECONDARY, LineIcon.Kind.FOCUS) {
+    private val focusButton = Kit.button(c, "Focus", Kit.Style.SECONDARY) {
         if (a.wifi.focused.value) a.wifi.releaseFocus() else {
             placeMarker(null)
             a.wifi.focus()
@@ -329,7 +329,7 @@ class RemoteScreen(private val a: MainActivity) : Screen {
         }
     }
 
-    private fun shutter(): View = Kit.button(c, "Shutter", icon = LineIcon.Kind.SHOTS) { a.wifi.shoot() }.apply { contentDescription = "Take a picture" }
+    private fun shutter(): View = Kit.button(c, "Shutter") { a.wifi.shoot() }.apply { contentDescription = "Take a picture" }
 
     /** Where a tap lands on the picture itself (0–1 across and down), or null outside it. */
     private fun imagePoint(x: Float, y: Float): Pair<Float, Float>? {

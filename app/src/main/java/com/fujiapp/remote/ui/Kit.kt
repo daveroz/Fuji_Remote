@@ -66,7 +66,7 @@ object Kit {
             letterSpacing = if (size > 20) -0.02f else 0f
         }
 
-    /** What names a figure or a card: 12, Medium capitals, spaced. */
+    /** What names a figure or a card: a sentence, 14, regular. */
     fun label(c: Context, value: String, color: Int = Nova.MUTED): TextView =
         Theme.FringeText(c).apply {
             text = value
@@ -92,8 +92,11 @@ object Kit {
         layoutParams = LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(Nova.dp(c, 1f))))
     }
 
-    /** A section's title over its card: 12, Medium capitals, soft; 32 over it and 12 under. */
+    /** A section's title over its card: 12, Bold capitals, soft; 32 over it and 12 under. */
     fun sectionTitle(c: Context, title: String): TextView = label(c, title, Nova.TEXT_SOFT).apply {
+        isAllCaps = true
+        typeface = Nova.bold(c)
+        textSize = Nova.LABEL
         letterSpacing = 0.1f
         layoutParams = lp(top = Nova.dpi(c, 32), bottom = Nova.dpi(c, 12))
     }
@@ -144,9 +147,9 @@ object Kit {
 
     /**
      * A button, a pill, 44 tall: in the accent (primary: the page's main action), on the raised ground (secondary), or words
-     * alone (quiet). Capitals, 12, Bold, +0.1em, its icon beside them. It ticks.
+     * alone (quiet). Capitals, 12, Bold, +0.1em, never with an icon ([iconButton] is an icon alone). It ticks.
      */
-    fun button(c: Context, title: String, style: Style = Style.PRIMARY, icon: LineIcon.Kind? = null, onClick: () -> Unit): TextView = Centred(c).apply {
+    fun button(c: Context, title: String, style: Style = Style.PRIMARY, onClick: () -> Unit): TextView = Centred(c).apply {
         text = title
         val color = if (style == Style.QUIET) Nova.MUTED else Nova.TEXT
         isAllCaps = true
@@ -155,11 +158,6 @@ object Kit {
         setTextColor(color)
         letterSpacing = 0.1f
         maxLines = 1
-        if (icon != null) {
-            val size = Nova.dpi(c, 16)
-            setCompoundDrawablesRelative(IconDrawable(icon, color, c).apply { setBounds(0, 0, size, size) }, null, null, null)
-            compoundDrawablePadding = Nova.dpi(c, 8)
-        }
         gravity = Gravity.CENTER
         minHeight = Nova.dpi(c, 44)
         setPadding(Nova.dpi(c, 16), 0, Nova.dpi(c, 16), 0)
@@ -286,18 +284,17 @@ object Kit {
     }
 
     /** A switch of one piece, for an action beside words in a card: the piece in the accent in its track, darker while it's held. */
-    fun key(c: Context, title: String, icon: LineIcon.Kind): TextView = Centred(c).apply {
+    fun key(c: Context, title: String): TextView = Centred(c).apply {
         fun piece(fill: Int) = android.graphics.drawable.LayerDrawable(
             arrayOf(Nova.box(c, Nova.RAISED, Nova.CURVE.toFloat()), Nova.box(c, fill, (Nova.CURVE - 4).toFloat())),
         ).apply { Nova.dpi(c, 4).let { setLayerInset(1, it, it, it, it) } }
         text = title
-        typeface = Nova.medium(c)
-        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Nova.px(c, Nova.NOTE))
+        isAllCaps = true
+        typeface = Nova.bold(c)
+        textSize = Nova.LABEL
+        letterSpacing = 0.1f
         setTextColor(Nova.TEXT)
         maxLines = 1
-        val size = Nova.dpi(c, 16)
-        setCompoundDrawablesRelative(IconDrawable(icon, Nova.TEXT, c).apply { setBounds(0, 0, size, size) }, null, null, null)
-        compoundDrawablePadding = Nova.dpi(c, 8)
         gravity = Gravity.CENTER
         background = Nova.pressable(piece(Theme.FILL), piece(Theme.FILL_DOWN))
     }
@@ -309,7 +306,7 @@ object Kit {
     class Segmented(c: Context, options: List<String>, leading: Boolean = false, private val onPick: (Int) -> Unit) {
         // typed, as each refers to the other
         private val items: List<TextView> = options.mapIndexed { i, o ->
-            text(c, o, Nova.NOTE, Nova.OFF, medium = true).apply {
+            text(c, o, Nova.NOTE, Nova.OFF).apply {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 minHeight = Nova.dpi(c, 44)
@@ -339,7 +336,7 @@ object Kit {
         private var chosen: Int? = null
         private val switch = if (options.size <= 5) Segmented(c, options) { pick(it) } else null
         private val cells = if (switch != null) emptyList() else options.mapIndexed { i, o ->
-            text(c, o, Nova.NOTE, Nova.OFF, medium = true).apply {
+            text(c, o, Nova.NOTE, Nova.OFF).apply {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 background = Nova.box(c, Nova.RAISED, Nova.INSIDE.toFloat())
@@ -359,6 +356,7 @@ object Kit {
             switch?.select(index)
             cells.forEachIndexed { i, cell ->
                 cell.setTextColor(if (i == index) Nova.TEXT else Nova.OFF)
+                cell.typeface = if (i == index) Nova.bold(ctx) else Nova.regular(ctx)
                 cell.background = Nova.box(ctx, if (i == index) Nova.PICKED else Nova.RAISED, Nova.INSIDE.toFloat())
             }
         }
@@ -523,7 +521,7 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val l
     private fun fitLabels(w: Int) {
         val m = resources.displayMetrics
         val cell = (w - paddingLeft - paddingRight) / labels.size.toFloat()
-        val probe = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Nova.medium(context) }
+        val probe = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Nova.bold(context) } // as if each were chosen
         var size = Nova.px(context, Nova.NOTE)
         for (t in labels) {
             val word = t.transformationMethod?.getTransformation(t.text, t)?.toString() ?: t.text.toString()
@@ -576,7 +574,10 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val l
 
     /** The words: label grey to ecru as their cell lightens, at one weight. */
     private fun paintLabels() {
-        labels.forEachIndexed { i, t -> t.setTextColor(Scene.mix(Nova.OFF, Nova.TEXT, shown[i])) }
+        labels.forEachIndexed { i, t ->
+            t.setTextColor(Scene.mix(Nova.OFF, Nova.TEXT, shown[i]))
+            t.typeface = if (i == target) Nova.bold(context) else Nova.regular(context) // the cells keep their width, so nothing moves
+        }
     }
 
     override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean {

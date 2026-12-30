@@ -241,6 +241,9 @@ class MainActivity : AppCompatActivity() {
             tabIcons[t] = icon
             val label = Kit.label(c, t.title, Nova.OFF).apply {
                 gravity = Gravity.CENTER
+                isAllCaps = true
+                textSize = Nova.LABEL // its line has to fit the row, or [Nova.autoSize] shrinks it
+                typeface = Nova.medium(c) // bold once open ([select])
                 letterSpacing = 0.04f
                 // Five tabs on a narrow phone: let a long label shrink rather than wrap.
                 Nova.autoSize(this, 7f, 11f)
@@ -337,6 +340,7 @@ class MainActivity : AppCompatActivity() {
         tabViews.forEach { (k, v) ->
             val on = k == t
             v.second.setTextColor(if (on) Nova.ON else Nova.OFF)
+            v.second.typeface = if (on) Nova.bold(this) else Nova.medium(this)
             tabIcons[k]?.apply {
                 tint = if (on) Nova.ON else Nova.OFF
                 chosen = on

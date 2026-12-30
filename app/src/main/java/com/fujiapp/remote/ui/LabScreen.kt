@@ -183,7 +183,7 @@ class LabScreen(private val a: MainActivity) : Screen {
         gravity = Gravity.CENTER_HORIZONTAL
         val disc = Kit.iconButton(c, icon, title, onClick = onClick)
         addView(disc)
-        addView(Kit.text(c, title, Nova.LABEL, Nova.MUTED, medium = true).apply {
+        addView(Kit.text(c, title, Nova.LABEL, Nova.MUTED).apply {
             gravity = Gravity.CENTER
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO // the button says it
             setOnClickListener { disc.performClick() }
@@ -248,7 +248,7 @@ class LabScreen(private val a: MainActivity) : Screen {
         addView(Kit.row(c).apply {
             addView(name, Kit.lp(0, h = Nova.dpi(c, 44), weight = 1f))
             addView(Kit.button(c, "Save", Kit.Style.SECONDARY) { a.recipeFlow.saveMine(recipe) }, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
-            addView(Kit.button(c, "Load", icon = LineIcon.Kind.UPLOAD) { a.recipeFlow.load(recipe) }.apply { contentDescription = "Load into a slot"; minWidth = Nova.dpi(c, 104) }, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
+            addView(Kit.button(c, "Load") { a.recipeFlow.load(recipe) }.apply { contentDescription = "Load into a slot"; minWidth = Nova.dpi(c, 104) }, Kit.lp(Kit.WRAP).apply { marginStart = Nova.dpi(c, 8) })
         }, Kit.lp(top = Nova.dpi(c, 12)))
     }
 
