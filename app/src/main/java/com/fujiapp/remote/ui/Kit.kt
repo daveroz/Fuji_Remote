@@ -92,10 +92,10 @@ object Kit {
         layoutParams = LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(Nova.dp(c, 1f))))
     }
 
-    /** A section's title over its card: 12, Bold capitals, soft; 32 over it and 12 under. */
+    /** A section's title over its card: 12, Demibold capitals, soft; 32 over it and 12 under. */
     fun sectionTitle(c: Context, title: String): TextView = label(c, title, Nova.TEXT_SOFT).apply {
         isAllCaps = true
-        typeface = Nova.bold(c)
+        typeface = Nova.demi(c)
         textSize = Nova.LABEL
         letterSpacing = 0.1f
         layoutParams = lp(top = Nova.dpi(c, 32), bottom = Nova.dpi(c, 12))
@@ -356,7 +356,7 @@ object Kit {
             switch?.select(index)
             cells.forEachIndexed { i, cell ->
                 cell.setTextColor(if (i == index) Nova.TEXT else Nova.OFF)
-                cell.typeface = if (i == index) Nova.bold(ctx) else Nova.regular(ctx)
+                cell.typeface = if (i == index) Nova.demi(ctx) else Nova.regular(ctx)
                 cell.background = Nova.box(ctx, if (i == index) Nova.PICKED else Nova.RAISED, Nova.INSIDE.toFloat())
             }
         }
@@ -521,7 +521,7 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val l
     private fun fitLabels(w: Int) {
         val m = resources.displayMetrics
         val cell = (w - paddingLeft - paddingRight) / labels.size.toFloat()
-        val probe = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Nova.bold(context) } // as if each were chosen
+        val probe = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Nova.demi(context) } // as if each were chosen
         var size = Nova.px(context, Nova.NOTE)
         for (t in labels) {
             val word = t.transformationMethod?.getTransformation(t.text, t)?.toString() ?: t.text.toString()
@@ -576,7 +576,7 @@ class SegmentTrack(c: Context, private val labels: List<TextView>, private val l
     private fun paintLabels() {
         labels.forEachIndexed { i, t ->
             t.setTextColor(Scene.mix(Nova.OFF, Nova.TEXT, shown[i]))
-            t.typeface = if (i == target) Nova.bold(context) else Nova.regular(context) // the cells keep their width, so nothing moves
+            t.typeface = if (i == target) Nova.demi(context) else Nova.regular(context) // the cells keep their width, so nothing moves
         }
     }
 
